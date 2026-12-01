@@ -10,6 +10,7 @@ export const en = {
   'app.language': 'Language',
   'app.skip': 'Skip to preview',
   'app.menu': 'Menu',
+  'app.repository': 'GitHub repository',
   'app.close': 'Close',
 
   'offline.menu': 'Offline',
@@ -63,7 +64,6 @@ export const en = {
   'device.none': 'No models match. Use a custom size instead.',
   'device.custom': 'Custom size',
   'device.customHint': 'Set width and height in Manual settings',
-  'device.filters': 'Device filters',
   'device.selected': 'Selected e-reader',
   'device.color': 'Colour',
   'device.grayscale': 'Grayscale',

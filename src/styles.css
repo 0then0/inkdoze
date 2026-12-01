@@ -22,6 +22,7 @@
   --radius: 10px;
   --radius-sm: 6px;
   --topbar-height: 60px;
+  --topbar-clearance: var(--topbar-height);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.04);
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
@@ -70,7 +71,7 @@ body {
 }
 
 html {
-  scroll-padding-block-start: calc(var(--topbar-height) + 8px);
+  scroll-padding-block-start: calc(var(--topbar-clearance) + 8px);
 }
 
 h1,
@@ -201,6 +202,13 @@ select {
   color: var(--muted);
 }
 
+.topbar-privacy {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  text-align: end;
+}
+
 .app-menu-toggle {
   white-space: nowrap;
   list-style: none;
@@ -215,7 +223,7 @@ select {
   inset-block-start: calc(100% + 4px);
   inset-inline-end: var(--topbar-gutter);
   inline-size: min(310px, calc(100% - 2 * var(--topbar-gutter)));
-  max-block-size: calc(100dvh - var(--topbar-height) - 12px);
+  max-block-size: calc(100dvh - var(--topbar-clearance) - 12px);
   overflow: auto;
   padding: 12px;
   display: grid;
@@ -239,6 +247,10 @@ select {
   justify-content: space-between;
   min-block-size: 42px;
   text-align: start;
+}
+
+.app-menu-tools a.button {
+  text-decoration: none;
 }
 
 .app-menu-language {
@@ -308,8 +320,18 @@ select {
 }
 
 @media (max-width: 760px) {
+  :root {
+    --topbar-clearance: calc(var(--topbar-height) + 2lh);
+  }
   .topbar {
     --topbar-gutter: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .topbar-privacy {
+    order: 1;
+    flex-basis: 100%;
+    text-align: start;
   }
   .tagline {
     display: none;
@@ -341,8 +363,13 @@ select {
 }
 
 @media (max-width: 760px) and (min-height: 640px) {
-  /* Let the page scroll focused controls into view without the download panel covering them. */
-  .layout:not(:has(:focus-visible:not(.download-panel *))) .download-panel[data-ready] {
+  /* Keep device controls clear during a tap and while focus moves. A checked
+     reader can leave the download actions pinned after a pointer selection. */
+  .layout:not(:has(
+    :focus-visible:not(.download-panel *),
+    .device-panel:active,
+    .device-panel :focus:not(.device-option input:checked)
+  )) .download-panel[data-ready] {
     position: sticky;
     bottom: 0;
     z-index: 5;
@@ -673,11 +700,6 @@ input[type='color'] {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 8px;
-}
-
-.device-filters {
-  display: grid;
-  gap: 12px;
 }
 
 .search {

@@ -49,8 +49,10 @@ async function layoutProblems(page: Page): Promise<string[]> {
       '.limits li',
       '.app-menu-toggle',
       '.app-menu-panel',
+      '.app-menu-tools a',
       '.offline-panel',
       '.tagline',
+      '.topbar-privacy',
     ].join(',');
     for (const el of document.querySelectorAll<HTMLElement>(selectors)) {
       const style = getComputedStyle(el);
@@ -87,10 +89,12 @@ for (const vp of VIEWPORTS) {
         await expect(page.getByRole('button', { name: t('files.add'), exact: true })).toHaveCount(1);
         await expect(page.getByTestId('manual-settings')).toBeHidden();
         await expect(page.getByTestId('locale')).toBeHidden();
+        await expect(page.getByRole('banner').getByText(t('app.offline'), { exact: true })).toBeVisible();
         expect(await layoutProblems(page), 'empty state').toEqual([]);
 
         await page.getByTestId('app-menu').click();
         await expect(page.getByTestId('app-menu-panel')).toBeVisible();
+        await expect(page.getByRole('link', { name: t('app.repository'), exact: true })).toHaveAttribute('href', 'https://github.com/0then0/inkdoze');
         expect(await layoutProblems(page), 'header menu').toEqual([]);
         await openTool(page, 'offline');
         await expect(page.locator('.offline-panel')).toBeVisible();

@@ -7,7 +7,24 @@ test('phone: add, pick a device by search, download', async ({ page }) => {
   await addFiles(page, [{ name: 'phone.png', mimeType: 'image/png', buffer: quadrants() }]);
   await waitReady(page, 1);
 
-  await page.getByRole('searchbox').fill('x3');
+  const reader = page.getByRole('region', { name: 'E-reader', exact: true });
+  const search = reader.getByRole('searchbox');
+  const kindle = reader.getByRole('checkbox', { name: 'Kindle', exact: true });
+  const grayscale = reader.getByRole('radio', { name: 'Grayscale', exact: true });
+  const colorsoft = reader.locator('[data-device="kindle-colorsoft"]');
+  await kindle.check();
+  await expect(colorsoft).toBeVisible();
+  await expect(reader.locator('[data-device]:not([data-device^="kindle-"])')).toHaveCount(0);
+  await grayscale.check();
+  await expect(colorsoft).toHaveCount(0);
+  await search.fill('paperwhite');
+  await reader.getByRole('button', { name: 'Clear filters', exact: true }).tap();
+  await expect(search).toHaveValue('');
+  await expect(kindle).not.toBeChecked();
+  await expect(grayscale).not.toBeChecked();
+  await expect(colorsoft).toBeVisible();
+
+  await search.fill('x3');
   await page.locator('[data-device="xteink-x3"]').tap();
   await waitPreview(page, '528 × 792');
 
@@ -27,7 +44,12 @@ test('keyboard: reach the device list, choose a model and download', async ({ pa
   await page.goto('./');
   await addFiles(page, [{ name: 'kb.png', mimeType: 'image/png', buffer: quadrants() }]);
   await waitReady(page, 1);
-  await page.getByRole('searchbox').focus();
+  const search = page.getByRole('searchbox');
+  await search.focus();
+  await page.keyboard.type('paperwhite');
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).press('Enter');
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
   await page.keyboard.type('libra colour');
   // Tab into the device radio group, then arrow to the model.
   const radio = page.locator('[data-device="kobo-libra-colour"] input');
@@ -59,13 +81,14 @@ test('phone: opens secondary tools from the sticky header', async ({ page }) => 
   await page.getByRole('heading', { name: 'InkDoze' }).tap();
   await expect(panel).toBeHidden();
   await menu.tap();
-  await panel.getByRole('button', { name: 'Device filters', exact: true }).tap();
-  const filters = page.getByRole('dialog', { name: 'Device filters', exact: true });
-  await filters.getByRole('checkbox', { name: 'Kindle', exact: true }).check();
-  await filters.getByRole('button', { name: 'Close', exact: true }).tap();
-  await expect(filters).toBeHidden();
+  const url = 'https://github.com/0then0/inkdoze';
+  await page.context().route(url, (route) => route.fulfill({ contentType: 'text/plain', body: 'InkDoze repository' }));
+  const repository = panel.getByRole('link', { name: 'GitHub repository', exact: true });
+  const [repositoryTab] = await Promise.all([page.waitForEvent('popup'), repository.tap()]);
+  await expect(repositoryTab).toHaveURL(url);
+  await repositoryTab.close();
+  await expect(panel).toBeHidden();
   await expect(menu).toBeFocused();
-  await expect(page.locator('[data-device]:not([data-device^="kindle-"])')).toHaveCount(0);
 
   await menu.press('Enter');
   await page.keyboard.press('Tab');
@@ -100,8 +123,13 @@ test('short phone: a ready EPUB leaves keyboard focus visible in the workspace',
   await expect(search).toBeFocused();
   await expect.poll(() => receivesPointerAtCenter(search)).toBe(true);
 
-  for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+  const brand = page.getByRole('checkbox', { name: 'Kindle', exact: true });
+  await page.keyboard.press('Tab');
+  await expect(brand).toBeFocused();
+  await expect.poll(() => receivesPointerAtCenter(brand)).toBe(true);
+
   const crop = page.getByRole('button', { name: 'Crop', exact: true });
+  for (let i = 0; i < 24 && !await crop.evaluate((el) => el === document.activeElement); i++) await page.keyboard.press('Tab');
   await expect(crop).toBeFocused();
   await expect.poll(() => receivesPointerAtCenter(crop)).toBe(true);
 });

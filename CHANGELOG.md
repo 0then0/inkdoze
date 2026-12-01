@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- Group manual settings, processing profiles, device filters, installation help, offline preparation and language selection in the header menu. The main workspace keeps image import, reader selection, preview and download controls visible.
+- Group manual settings, processing profiles, installation help, offline preparation, language selection and a link to the GitHub repository in the header menu. The main workspace keeps image import, reader selection and filters, preview and download controls visible.
 
 ### Fixed
 

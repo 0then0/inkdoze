@@ -6,6 +6,7 @@ export const ja: Messages = {
   'app.language': '言語',
   'app.skip': 'プレビューへ移動',
   'app.menu': 'メニュー',
+  'app.repository': 'GitHub リポジトリ',
   'app.close': '閉じる',
 
   'offline.menu': 'オフライン',
@@ -59,7 +60,6 @@ export const ja: Messages = {
   'device.none': '該当するモデルがありません。カスタムサイズを使ってください。',
   'device.custom': 'カスタムサイズ',
   'device.customHint': '幅と高さは手動設定で指定します',
-  'device.filters': '端末フィルター',
   'device.selected': '選択中のリーダー',
   'device.color': 'カラー',
   'device.grayscale': 'モノクロ',

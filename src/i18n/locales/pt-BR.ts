@@ -6,6 +6,7 @@ export const ptBR: Messages = {
   'app.language': 'Idioma',
   'app.skip': 'Ir para a prévia',
   'app.menu': 'Menu',
+  'app.repository': 'Repositório no GitHub',
   'app.close': 'Fechar',
 
   'offline.menu': 'Offline',
@@ -59,7 +60,6 @@ export const ptBR: Messages = {
   'device.none': 'Nenhum modelo encontrado. Use um tamanho personalizado.',
   'device.custom': 'Tamanho personalizado',
   'device.customHint': 'Defina a largura e a altura nos ajustes manuais',
-  'device.filters': 'Filtros de leitores',
   'device.selected': 'Leitor selecionado',
   'device.color': 'Colorida',
   'device.grayscale': 'Tons de cinza',

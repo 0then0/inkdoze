@@ -6,6 +6,7 @@ export const ru: Messages = {
   'app.language': 'Язык',
   'app.skip': 'Перейти к превью',
   'app.menu': 'Меню',
+  'app.repository': 'Репозиторий на GitHub',
   'app.close': 'Закрыть',
 
   'offline.menu': 'Офлайн',
@@ -59,7 +60,6 @@ export const ru: Messages = {
   'device.none': 'Ничего не найдено. Задайте размер вручную.',
   'device.custom': 'Свой размер',
   'device.customHint': 'Ширина и высота задаются в ручных настройках',
-  'device.filters': 'Фильтры устройств',
   'device.selected': 'Выбранная модель',
   'device.color': 'Цветной экран',
   'device.grayscale': 'Ч/б экран',

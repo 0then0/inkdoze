@@ -5,7 +5,7 @@ InkDoze prepares images for the screen of your e-reader. Add your images, select
 ## Prepare and download images
 
 1. Drop PNG, JPEG, WebP or supported HEIC files onto the page, or select **Add images**.
-2. Search for your e-reader by model, generation or resolution. Open **Menu › Device filters** to narrow the list by brand or screen type. Select **Custom size** to enter the width and height in **Manual settings**.
+2. Search for your e-reader by model, generation or resolution. Use the filters below the search field to narrow the list by brand or screen type. Select **Custom size** to enter the width and height in **Manual settings**.
 3. Check the preview and the line above the download buttons for the output size, format and colour mode. Use **Download image** for the selected image or the ZIP option for the batch.
 4. Open **How to install** next to the download buttons for your model and firmware. The catalog also includes devices with a confirmed screen size and no documented installation method. [Device catalog](device-catalog.md)
 

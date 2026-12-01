@@ -1,6 +1,6 @@
 import { BRANDS_BY_POPULARITY, deviceStatus, searchDevices, type Device } from '../catalog/index.ts';
 import type { Brand } from '../catalog/types.ts';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { generationLabel, useI18n } from '../i18n/index.ts';
 import { Icon } from './Icon.tsx';
 import type { Action, AppState } from './state.ts';
@@ -29,13 +29,44 @@ function BrandChip({ brand, checked, onToggle }: { brand: Brand; checked: boolea
   );
 }
 
-export function DeviceFilters({ state, dispatch }: Pick<Props, 'state' | 'dispatch'>) {
-  const { t } = useI18n();
+export function DevicePanel({ state, device, dispatch, onCustom }: Props) {
+  const tr = useI18n();
+  const { t, tp } = tr;
+  const search = useRef<HTMLInputElement>(null);
   const hiddenSelected = state.brands.some((b) => BRANDS_BY_POPULARITY.indexOf(b) >= MAIN_BRANDS);
   // The disclosure keeps the state the user gave it; it only opens itself to show a selected hidden brand.
   const [moreOpen, setMoreOpen] = useState(hiddenSelected);
+  const results = searchDevices({ query: state.query, brands: state.brands, color: state.colorFilter });
+  const filtered = state.query !== '' || state.brands.length > 0 || state.colorFilter !== 'any';
   return (
-    <div class="device-filters">
+    <section class="panel device-panel" aria-labelledby="device-title">
+      <div class="panel-head">
+        <h2 id="device-title">{t('device.title')}</h2>
+        <span class="muted small" aria-live="polite">{tp('device.results', results.length)}</span>
+      </div>
+      <p class="device-current small">
+        <span class="sr-only">{t('device.selected')}</span>
+        <strong>{device ? displayName(device) : t('device.custom')}</strong>
+        {device && (
+          <span class="muted">{t('preview.size', { w: String(device.resolution.width), h: String(device.resolution.height) })}</span>
+        )}
+      </p>
+      <label class="search">
+        <Icon name="search" />
+        <span class="sr-only">{t('device.search')}</span>
+        <input
+          ref={search}
+          type="search"
+          value={state.query}
+          placeholder={t('device.search')}
+          aria-describedby="device-search-hint"
+          autocomplete="off"
+          spellcheck={false}
+          onInput={(e) => dispatch({ type: 'setQuery', query: e.currentTarget.value })}
+        />
+      </label>
+      <p id="device-search-hint" class="sr-only">{t('device.searchHint')}</p>
+
       <fieldset class="chips">
         <legend>{t('device.brands')}</legend>
         {BRANDS_BY_POPULARITY.slice(0, MAIN_BRANDS).map((b) => (
@@ -72,49 +103,11 @@ export function DeviceFilters({ state, dispatch }: Pick<Props, 'state' | 'dispat
           </label>
         ))}
       </fieldset>
-      {(state.brands.length > 0 || state.colorFilter !== 'any') && (
-        <button type="button" class="link-button" onClick={() => dispatch({ type: 'clearFilters' })}>
-          {t('device.clearFilters')}
-        </button>
-      )}
-    </div>
-  );
-}
-
-export function DevicePanel({ state, device, dispatch, onCustom }: Props) {
-  const tr = useI18n();
-  const { t, tp } = tr;
-  const results = searchDevices({ query: state.query, brands: state.brands, color: state.colorFilter });
-  const filtered = state.brands.length > 0 || state.colorFilter !== 'any';
-  return (
-    <section class="panel device-panel" aria-labelledby="device-title">
-      <div class="panel-head">
-        <h2 id="device-title">{t('device.title')}</h2>
-        <span class="muted small" aria-live="polite">{tp('device.results', results.length)}</span>
-      </div>
-      <p class="device-current small">
-        <span class="sr-only">{t('device.selected')}</span>
-        <strong>{device ? displayName(device) : t('device.custom')}</strong>
-        {device && (
-          <span class="muted">{t('preview.size', { w: String(device.resolution.width), h: String(device.resolution.height) })}</span>
-        )}
-      </p>
-      <label class="search">
-        <Icon name="search" />
-        <span class="sr-only">{t('device.search')}</span>
-        <input
-          type="search"
-          value={state.query}
-          placeholder={t('device.search')}
-          aria-describedby="device-search-hint"
-          autocomplete="off"
-          spellcheck={false}
-          onInput={(e) => dispatch({ type: 'setQuery', query: e.currentTarget.value })}
-        />
-      </label>
-      <p id="device-search-hint" class="sr-only">{t('device.searchHint')}</p>
       {filtered && (
-        <button type="button" class="link-button" onClick={() => dispatch({ type: 'clearFilters' })}>
+        <button type="button" class="link-button" onClick={(event) => {
+          if (event.detail === 0) search.current?.focus();
+          dispatch({ type: 'clearFilters' });
+        }}>
           {t('device.clearFilters')}
         </button>
       )}

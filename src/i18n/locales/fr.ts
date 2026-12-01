@@ -6,6 +6,7 @@ export const fr: Messages = {
   'app.language': 'Langue',
   'app.skip': 'Aller à l’aperçu',
   'app.menu': 'Menu',
+  'app.repository': 'Dépôt GitHub',
   'app.close': 'Fermer',
 
   'offline.menu': 'Hors ligne',
@@ -59,7 +60,6 @@ export const fr: Messages = {
   'device.none': 'Aucun modèle trouvé. Utilisez une taille personnalisée.',
   'device.custom': 'Taille personnalisée',
   'device.customHint': 'Définissez la largeur et la hauteur dans les réglages manuels',
-  'device.filters': 'Filtres des liseuses',
   'device.selected': 'Liseuse sélectionnée',
   'device.color': 'Couleur',
   'device.grayscale': 'Niveaux de gris',

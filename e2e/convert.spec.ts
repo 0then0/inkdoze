@@ -14,7 +14,6 @@ import {
   luma,
   makePng,
   openManual,
-  openTool,
   parseBmp,
   quadrants,
   readZip,
@@ -286,8 +285,7 @@ test.describe('single image', () => {
   });
 
   test('the "More brands" disclosure stays open while brands are toggled', async ({ page }) => {
-    await openTool(page, 'filters');
-    const more = page.locator('.more-brands');
+    const more = page.getByRole('region', { name: 'E-reader', exact: true }).locator('.more-brands');
     await more.locator('summary').click();
     const chip = more.locator('.chip').first();
     await chip.click();

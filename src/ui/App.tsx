@@ -15,7 +15,7 @@ import { DEFAULT_ADJUST, type Adjustments, type NormRect, type RenderJob } from 
 import { RenderClient, WorkerError } from '../worker/client.ts';
 import { AppHeader, TOOL_LABELS, type AppTool } from './AppHeader.tsx';
 import { CropDialog } from './CropDialog.tsx';
-import { DeviceFilters, DevicePanel } from './DevicePanel.tsx';
+import { DevicePanel } from './DevicePanel.tsx';
 import { DownloadPanel, type Progress } from './DownloadPanel.tsx';
 import { FilesPanel } from './FilesPanel.tsx';
 import { InstallGuide } from './InstallGuide.tsx';
@@ -629,9 +629,6 @@ export function App() {
       <ToolDialog title={t(TOOL_LABELS.profiles)} open={dialog === 'profiles'} onClose={closeTool}>
         <ProfilesPanel deviceId={state.deviceId} outputMode={profileMode(outputMode)} batch={effectiveSettings(state, undefined)}
           onApply={(profile) => dispatch({ type: 'applyProfile', profile })} />
-      </ToolDialog>
-      <ToolDialog title={t(TOOL_LABELS.filters)} open={dialog === 'filters'} onClose={closeTool}>
-        <DeviceFilters state={state} dispatch={dispatch} />
       </ToolDialog>
       {device && (
         <ToolDialog title={t(TOOL_LABELS.install)} open={dialog === 'install'} onClose={closeTool}>

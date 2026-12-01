@@ -7,7 +7,6 @@ export const TOOL_LABELS = {
   manual: 'settings.manual',
   profiles: 'profiles.title',
   offline: 'offline.menu',
-  filters: 'device.filters',
   install: 'install.title',
 } as const satisfies Record<string, TextKey>;
 
@@ -50,7 +49,7 @@ export function AppHeader({ locale, hasOffline, hasInstallGuide, onLocale, onToo
     };
   }, []);
 
-  const tools: AppTool[] = ['manual', 'profiles', 'filters'];
+  const tools: AppTool[] = ['manual', 'profiles'];
   if (hasInstallGuide) tools.push('install');
   if (hasOffline) tools.push('offline');
 
@@ -63,6 +62,7 @@ export function AppHeader({ locale, hasOffline, hasInstallGuide, onLocale, onToo
           <p class="tagline">{t('app.tagline')}</p>
         </div>
       </div>
+      <p class="topbar-privacy small">{t('app.offline')}</p>
       <details class="app-menu" ref={menu} onFocusOut={({ currentTarget, relatedTarget }) => {
         if (relatedTarget instanceof Node && !currentTarget.contains(relatedTarget)) currentTarget.open = false;
       }}>
@@ -82,6 +82,11 @@ export function AppHeader({ locale, hasOffline, hasInstallGuide, onLocale, onToo
                 <Icon name="right" size={15} />
               </button>
             ))}
+            <a class="button ghost" href="https://github.com/0then0/inkdoze"
+              target="_blank" rel="noopener noreferrer" onClick={closeAndFocus}>
+              {t('app.repository')}
+              <Icon name="external" size={15} />
+            </a>
           </div>
           <label class="field app-menu-language">
             <span class="field-label">{t('app.language')}</span>
@@ -89,7 +94,6 @@ export function AppHeader({ locale, hasOffline, hasInstallGuide, onLocale, onToo
               {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
             </select>
           </label>
-          <p class="hint">{t('app.offline')}</p>
         </div>
       </details>
     </header>
