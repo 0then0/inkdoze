@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Full-screen sleep image export for Xteink X3 and X4 with CrossPoint 2.0.0. Download a screen-sized 2-bit `sleep.bmp` or extract a batch ZIP with images in `.sleep/` directly to the SD card.
+
+### Changed
+
+- Group manual settings, processing profiles, device filters, installation help, offline preparation and language selection in the header menu. The main workspace keeps image import, reader selection, preview and download controls visible.
+
+### Fixed
+
+- Refresh offline readiness in an already open WebKit tab after another tab prepares the app.
+
 ## [0.7.0] - 2026-11-25
 
 ### Added

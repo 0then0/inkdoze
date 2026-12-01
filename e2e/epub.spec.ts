@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { BLUE, RED, addFiles, decodeInPage, downloadBytes, expectGray, luma, quadrants, readZip, selectDevice, waitPreview, waitReady } from './helpers.ts';
+import { BLUE, RED, addFiles, decodeInPage, downloadBytes, expectGray, luma, openManual, quadrants, readZip, selectDevice, waitPreview, waitReady } from './helpers.ts';
 
 const png = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/png', buffer });
 
@@ -11,7 +11,6 @@ const png = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/png', bu
 async function open(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('inkdoze.locale', 'en');
-    localStorage.setItem('inkdoze.manualSettings', 'open');
     const orig = Worker.prototype.postMessage;
     const held: Array<[Worker, unknown]> = [];
     const hooks = {
@@ -38,6 +37,7 @@ async function open(page: Page) {
     } as typeof Worker.prototype.postMessage;
   });
   await page.goto('./');
+  await openManual(page);
   await expect(page.getByRole('heading', { name: 'InkDoze' })).toBeVisible();
 }
 
@@ -157,9 +157,11 @@ test.describe('EPUB for Kindle Display Cover', () => {
     await expect(page.getByTestId('install-method')).toHaveAttribute('data-method', 'kindle-cover');
     await expect(page.getByTestId('download-epub')).toBeVisible();
     await expect(page.getByTestId('download-epub')).toHaveAccessibleDescription(/Send to Kindle/);
+    await page.getByTestId('open-install').click();
     await expect(page.getByTestId('install-method')).toContainText('Send to Kindle');
     await expect(page.getByTestId('install-method')).toContainText('last book you opened');
     await page.getByRole('radio', { name: /KOReader/ }).check({ force: true });
+    await page.keyboard.press('Escape');
     await expect(page.getByTestId('download-epub')).toHaveCount(0);
   });
 

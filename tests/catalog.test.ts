@@ -4,7 +4,7 @@ import type { Device, InstallMethod } from '../src/catalog/types.ts';
 import { validateCatalog } from '../src/catalog/validate.ts';
 import { isMessageKey } from '../src/i18n/index.ts';
 
-const TODAY = '2026-11-19';
+const TODAY = '2026-12-01';
 const validate = (devices: readonly Device[], methods: Record<string, InstallMethod> = INSTALL_METHODS) =>
   validateCatalog(devices, methods, isMessageKey, TODAY);
 
@@ -80,6 +80,17 @@ describe('catalog data', () => {
 
   it('never offers PXC for released firmware', () => {
     for (const m of Object.values(INSTALL_METHODS)) expect(m.formats).not.toContain('pxc');
+  });
+
+  it('only offers the screen-sized CrossPoint BMP export for Xteink X3 and X4', () => {
+    const devices = DEVICES.filter((d) => d.install.includes('crosspoint-sleep'));
+    expect(devices.map((d) => d.id).sort()).toEqual(['xteink-x3', 'xteink-x4']);
+    expect(INSTALL_METHODS['crosspoint-sleep']).toMatchObject({
+      software: 'CrossPoint 2.0.0',
+      formats: ['bmp2'],
+      recommendedFormat: 'bmp2',
+      fileName: 'sleep',
+    });
   });
 
   it('derives size-only status for devices without methods', () => {

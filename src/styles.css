@@ -21,6 +21,7 @@
   --logo-screen: #f1ede2;
   --radius: 10px;
   --radius-sm: 6px;
+  --topbar-height: 60px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.04);
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
@@ -66,6 +67,10 @@ body {
   color: var(--text);
   font: 15px/1.45 var(--font);
   -webkit-text-size-adjust: 100%;
+}
+
+html {
+  scroll-padding-block-start: calc(var(--topbar-height) + 8px);
 }
 
 h1,
@@ -165,11 +170,15 @@ select {
 /* ------------------------------------------------------------------ top bar */
 .topbar {
   --topbar-gutter: 20px;
-  position: relative;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 8;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 10px var(--topbar-gutter);
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: var(--topbar-height);
+  padding: 8px var(--topbar-gutter);
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
@@ -192,65 +201,55 @@ select {
   color: var(--muted);
 }
 
-.topbar-privacy {
-  flex: 1;
-  color: var(--muted);
-  text-align: right;
-  min-width: 0;
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-inline-start: auto;
-}
-
-.offline-toggle {
-  min-block-size: 36px;
+.app-menu-toggle {
   white-space: nowrap;
   list-style: none;
 }
 
-.offline-toggle::-webkit-details-marker {
+.app-menu-toggle::-webkit-details-marker {
   display: none;
 }
 
-.offline-panel {
+.app-menu-panel {
   position: absolute;
-  z-index: 6;
   inset-block-start: calc(100% + 4px);
   inset-inline-end: var(--topbar-gutter);
-  inline-size: min(300px, calc(100% - 2 * var(--topbar-gutter)));
+  inline-size: min(310px, calc(100% - 2 * var(--topbar-gutter)));
+  max-block-size: calc(100dvh - var(--topbar-height) - 12px);
+  overflow: auto;
   padding: 12px;
-  display: none;
-  justify-items: start;
-  gap: 8px;
+  display: grid;
+  gap: 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--panel);
   box-shadow: var(--shadow);
 }
 
-.offline-control[open] .offline-panel {
+.app-menu:not([open]) .app-menu-panel {
+  display: none;
+}
+
+.app-menu-tools {
   display: grid;
+  gap: 2px;
 }
 
-.offline-panel .hint:empty {
-  position: absolute;
+.app-menu-tools .button {
+  justify-content: space-between;
+  min-block-size: 42px;
+  text-align: start;
 }
 
-.lang select {
-  padding: 6px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
+.app-menu-language {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 10px;
 }
 
 /* ------------------------------------------------------------------ layout */
 .layout {
   display: grid;
-  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr) minmax(300px, 370px);
+  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr) minmax(290px, 340px);
   gap: 16px;
   padding: 16px 20px 24px;
   align-items: start;
@@ -263,52 +262,57 @@ select {
   min-width: 0;
 }
 
+.col-work .files-panel:not(:has(.file-list)) {
+  order: -1;
+}
+
 @media (min-width: 1101px) {
-  .col-device,
-  .col-output {
+  .col-device {
     position: sticky;
-    top: 16px;
-    max-height: calc(100vh - 32px);
+    top: calc(var(--topbar-height) + 16px);
+    max-height: calc(100vh - var(--topbar-height) - 32px);
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
   }
 }
 
-@media (min-width: 1101px) {
+@media (min-width: 1101px) and (min-height: 640px) {
   .col-output {
-    scroll-padding-bottom: 190px;
+    position: sticky;
+    top: calc(var(--topbar-height) + 16px);
+    max-height: calc(100vh - var(--topbar-height) - 32px);
+  }
+  .col-output .settings-panel {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
   }
   .col-output .download-panel {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    box-shadow: 0 -6px 16px rgb(0 0 0 / 0.08);
+    flex: none;
   }
 }
 
 @media (max-width: 1100px) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    grid-template-columns: minmax(240px, 290px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
-  .col-device {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    align-items: start;
+  .col-work {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .col-output {
+    grid-column: 1;
   }
 }
 
 @media (max-width: 760px) {
   .topbar {
     --topbar-gutter: 12px;
-    flex-wrap: wrap;
-    gap: 8px 12px;
   }
-  .topbar-privacy {
-    order: 3;
-    flex-basis: 100%;
-    text-align: left;
+  .tagline {
+    display: none;
   }
   .layout {
     display: flex;
@@ -331,11 +335,14 @@ select {
   .settings-panel {
     order: 4;
   }
-  .install-panel {
+  .download-panel {
     order: 5;
   }
-  .download-panel {
-    order: 6;
+}
+
+@media (max-width: 760px) and (min-height: 640px) {
+  /* Let the page scroll focused controls into view without the download panel covering them. */
+  .layout:not(:has(:focus-visible:not(.download-panel *))) .download-panel[data-ready] {
     position: sticky;
     bottom: 0;
     z-index: 5;
@@ -661,6 +668,18 @@ input[type='color'] {
 }
 
 /* ------------------------------------------------------------------ device */
+.device-current {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+.device-filters {
+  display: grid;
+  gap: 12px;
+}
+
 .search {
   position: relative;
   display: block;
@@ -849,13 +868,18 @@ input[type='color'] {
 }
 
 /* ------------------------------------------------------------------ install */
+.install-panel {
+  display: grid;
+  gap: 10px;
+}
+
 .device-card {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.device-card h2 {
+.device-card h3 {
   font-size: 1.15rem;
 }
 
@@ -1364,7 +1388,8 @@ input[type='color'] {
 
 /* ------------------------------------------------------------------ dialogs */
 .crop-dialog,
-.profile-import-dialog {
+.profile-import-dialog,
+.tool-dialog {
   max-height: calc(100vh - 24px);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1384,17 +1409,49 @@ input[type='color'] {
   width: min(480px, calc(100vw - 24px));
 }
 
+.tool-dialog {
+  width: min(520px, calc(100vw - 24px));
+  overflow: hidden;
+}
+
+.tool-dialog-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tool-dialog-body {
+  min-block-size: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow: auto;
+}
+
+.offline-panel {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.offline-panel .hint:empty {
+  position: absolute;
+}
+
 .profile-import-dialog > h3 {
   align-self: start;
 }
 
 .crop-dialog:not([open]),
-.profile-import-dialog:not([open]) {
+.profile-import-dialog:not([open]),
+.tool-dialog:not([open]) {
   display: none;
 }
 
 .crop-dialog::backdrop,
-.profile-import-dialog::backdrop {
+.profile-import-dialog::backdrop,
+.tool-dialog::backdrop {
   background: rgb(0 0 0 / 0.55);
 }
 
@@ -1504,18 +1561,13 @@ input[type='color'] {
   font-size: 0.92rem;
 }
 
-.manual summary {
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 0.9rem;
-  padding: 4px 0;
+.settings-panel > .panel-head {
+  justify-content: space-between;
 }
 
-.manual-body {
-  display: flex;
-  flex-direction: column;
+.preview-controls {
+  display: grid;
   gap: 10px;
-  margin-top: 8px;
 }
 
 .profiles {

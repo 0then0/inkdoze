@@ -5,6 +5,8 @@ export const de: Messages = {
   'app.offline': 'Läuft im Browser. Bilder verlassen dieses Gerät nicht.',
   'app.language': 'Sprache',
   'app.skip': 'Zur Vorschau springen',
+  'app.menu': 'Menü',
+  'app.close': 'Schließen',
 
   'offline.menu': 'Offline',
   'offline.prepare': 'Für die Offline-Nutzung vorbereiten',
@@ -56,7 +58,8 @@ export const de: Messages = {
   'device.results': { one: '{count} Modell', other: '{count} Modelle' },
   'device.none': 'Kein Modell gefunden. Nutze stattdessen eine eigene Größe.',
   'device.custom': 'Eigene Größe',
-  'device.customHint': 'Breite und Höhe unter Ausgabe festlegen',
+  'device.customHint': 'Breite und Höhe in den manuellen Einstellungen festlegen',
+  'device.filters': 'Gerätefilter',
   'device.selected': 'Gewählter E-Reader',
   'device.color': 'Farbe',
   'device.grayscale': 'Graustufen',
@@ -92,6 +95,9 @@ export const de: Messages = {
   'install.crosspointOverlay.extract': 'Für mehrere Overlays entpacke die ZIP-Datei ins Stammverzeichnis der SD-Karte. CrossPoint wählt beim Wechsel in den Ruhezustand zufällig ein Overlay aus {dir}.',
   'install.crosspointOverlay.copy': 'Für ein einzelnes Overlay kopiere {file} ins Stammverzeichnis der SD-Karte.',
   'install.crosspointOverlay.mode': 'Öffne in {firmware} das Menü {menu}. Wähle {page} für den aktuellen Bildschirminhalt oder {cover} für das Buchcover.',
+  'install.crosspointSleep.copy': 'Für ein einzelnes Bild kopiere {file} in das Stammverzeichnis der SD-Karte.',
+  'install.crosspointSleep.extract': 'Für mehrere Bilder entpacke die ZIP-Datei in das Stammverzeichnis der SD-Karte. Die Bilder liegen dann in {dir}.',
+  'install.crosspointSleep.filter': 'Wähle unter {menu} die Option {none}, damit alle vier Graustufen angezeigt werden.',
   'install.crosspoint.mode': 'Öffne auf dem Reader {menu}.',
   'install.crosspoint.single': 'Kopiere die Datei als {file} ins Stammverzeichnis der SD-Karte. Sie hat Vorrang vor Ordnern.',
   'install.crosspoint.multiple': 'Für ein zufälliges Bild bei jedem Ruhezustand lege mehrere .bmp-Dateien in {dir} (oder {legacy}).',
@@ -141,6 +147,7 @@ export const de: Messages = {
   'install.remarkable.restart': 'Führe {command} aus oder starte das Tablet neu.',
 
   'limit.crosspointOverlay.priority': 'Die Dateien {bmp} und {png} im Stammverzeichnis der SD-Karte haben Vorrang vor dem Ordner. CrossPoint versucht zuerst, die BMP-Datei zu laden.',
+  'limit.crosspointSleep.priority': 'Die Datei {file} im Stammverzeichnis hat Vorrang vor {dir}. Entferne sie, um die Bilder aus dem Ordner zu verwenden.',
   'limit.crosspoint.bmpOnly': 'Für eigene Ruhebilder wird nur unkomprimiertes BMP bis {max} Pixel gelesen.',
   'limit.crosspoint.firstSleep': 'Der erste Ruhezustand mit einem neuen Bild dauert länger, weil die Firmware es umwandelt.',
   'limit.xteink.app': 'Die Xteink-App kann Hintergrundbilder auch per Cloud Sync senden.',
@@ -325,6 +332,7 @@ export const de: Messages = {
   'device.ordinal': { other: '{n}. Generation' },
   'method.crosspoint': 'CrossPoint 2.0.0',
   'method.crosspoint-overlay': 'CrossPoint-Overlay im Ruhezustand',
+  'method.crosspoint-sleep': 'CrossPoint-Ruhebild im Vollbild',
   'method.xteink-stock-official': 'Xteink-Original-Firmware',
   'method.xteink-stock-community': 'Xteink-Original-Firmware',
   'method.boox-screensaver': 'BOOX-Firmware',
@@ -354,4 +362,8 @@ export const de: Messages = {
   'overlay.sampleText': 'Der Raum füllte sich langsam mit Licht. Draußen fuhr die erste Straßenbahn über den Platz. Sie stellte ihre Tasse ab, blätterte um und las weiter.',
   'overlay.fitHelp.fit': 'Das ganze Bild bleibt sichtbar. Freie Ränder bleiben transparent.',
   'overlay.fitHelp.fill': 'Das Bild wird bis zu den Bildschirmrändern skaliert und zugeschnitten. Die Transparenz bleibt erhalten.',
+
+  'sleep.modeHint': 'Exportiert ein 2-Bit-BMP mit vier Graustufen in Bildschirmauflösung für CrossPoint 2.0.0.',
+  'sleep.download': 'sleep.bmp herunterladen',
+  'sleep.downloadZip': 'Ruhebilder als ZIP laden',
 };

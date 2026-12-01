@@ -1,15 +1,16 @@
 import { useRef } from 'preact/hooks';
+import { CROSSPOINT_OVERLAY_METHOD } from '../catalog/install.ts';
 import { useI18n } from '../i18n/index.ts';
 import { LIMITS } from '../io/limits.ts';
 import { sanitizeBaseName } from '../io/names.ts';
 import { Icon } from './Icon.tsx';
-import { hasOverrides, type Action, type ImageItem } from './state.ts';
+import { hasOverrides, type Action, type ImageItem, type OutputMode } from './state.ts';
 
 interface Props {
   images: ImageItem[];
   selectedId: string | null;
   extension: (item: ImageItem) => string;
-  overlay: boolean;
+  outputMode: OutputMode;
   dispatch: (a: Action) => void;
   onAdd: (files: File[]) => void;
   onRemove: (id: string) => void;
@@ -47,8 +48,9 @@ export function FilePicker({ onAdd, label, primary }: { onAdd: (files: File[]) =
   );
 }
 
-export function FilesPanel({ images, selectedId, extension, overlay, dispatch, onAdd, onRemove, onRemoveAll, notice }: Props) {
+export function FilesPanel({ images, selectedId, extension, outputMode, dispatch, onAdd, onRemove, onRemoveAll, notice }: Props) {
   const { t, tp } = useI18n();
+  const overlay = outputMode === CROSSPOINT_OVERLAY_METHOD;
   return (
     <section class="panel files-panel" aria-labelledby="files-title">
       <div class="panel-head">
@@ -108,7 +110,7 @@ export function FilesPanel({ images, selectedId, extension, overlay, dispatch, o
                         {item.width} × {item.height}
                       </span>
                     )}
-                    {(overlay ? item.overrides.fit !== undefined : hasOverrides(item)) && (
+                    {hasOverrides(item, outputMode) && (
                       <span class="tag" title={t('files.customTitle')}>
                         {t('files.custom')}
                       </span>

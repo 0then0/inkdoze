@@ -148,6 +148,19 @@ describe('batch versus per-file settings', () => {
     expect(reducer(overlay, apply).batch).toEqual({ ...DEFAULT_SETTINGS, fit: 'fit' });
   });
 
+  it('uses the framing and tone from standard profiles in full-screen CrossPoint mode', () => {
+    const profile = {
+      id: 'standard', name: 'Fit and invert', deviceId: 'xteink-x4', outputMode: 'standard',
+      settings: { ...DEFAULT_SETTINGS, fit: 'fit', invert: true, target: 'original', format: 'jpeg', levels: 2 },
+    } as const;
+    const sleep = reducer(initialState, { type: 'setOutputMode', mode: 'crosspoint-sleep' });
+    const applied = reducer(sleep, { type: 'applyProfile', profile });
+    expect(applied.batch).toEqual({ ...DEFAULT_SETTINGS, fit: 'fit', invert: true });
+    expect(effectiveSettings(applied, undefined)).toMatchObject({
+      target: 'device', format: 'bmp2', levels: 4, fit: 'fit', invert: true,
+    });
+  });
+
   it('switches to a custom target when no device is chosen', () => {
     const s = reducer(initialState, { type: 'selectDevice', id: null });
     expect(s.batch.target).toBe('custom');

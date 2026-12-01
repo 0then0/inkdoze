@@ -5,6 +5,8 @@ export const fr: Messages = {
   'app.offline': 'Fonctionne dans votre navigateur. Les images ne quittent jamais cet appareil.',
   'app.language': 'Langue',
   'app.skip': 'Aller à l’aperçu',
+  'app.menu': 'Menu',
+  'app.close': 'Fermer',
 
   'offline.menu': 'Hors ligne',
   'offline.prepare': 'Préparer l’utilisation hors ligne',
@@ -56,7 +58,8 @@ export const fr: Messages = {
   'device.results': { one: '{count} modèle', other: '{count} modèles' },
   'device.none': 'Aucun modèle trouvé. Utilisez une taille personnalisée.',
   'device.custom': 'Taille personnalisée',
-  'device.customHint': 'Définissez largeur et hauteur dans Sortie',
+  'device.customHint': 'Définissez la largeur et la hauteur dans les réglages manuels',
+  'device.filters': 'Filtres des liseuses',
   'device.selected': 'Liseuse sélectionnée',
   'device.color': 'Couleur',
   'device.grayscale': 'Niveaux de gris',
@@ -92,6 +95,9 @@ export const fr: Messages = {
   'install.crosspointOverlay.extract': 'Pour plusieurs superpositions, extrayez le ZIP à la racine de la carte SD. À chaque mise en veille, CrossPoint choisit une superposition au hasard dans {dir}.',
   'install.crosspointOverlay.copy': 'Pour une seule superposition, copiez {file} à la racine de la carte SD.',
   'install.crosspointOverlay.mode': 'Dans {firmware}, ouvrez {menu}. Choisissez {page} pour l’écran actuel ou {cover} pour la couverture du livre.',
+  'install.crosspointSleep.copy': 'Pour une seule image, copiez {file} à la racine de la carte SD.',
+  'install.crosspointSleep.extract': 'Pour plusieurs images, extrayez le ZIP à la racine de la carte SD. Les images seront placées dans {dir}.',
+  'install.crosspointSleep.filter': 'Réglez {menu} sur {none} pour afficher les quatre nuances.',
   'install.crosspoint.mode': 'Sur la liseuse, ouvrez {menu}.',
   'install.crosspoint.single': 'Copiez le fichier à la racine de la carte SD sous le nom {file}. Il est prioritaire sur les dossiers.',
   'install.crosspoint.multiple': 'Pour une image aléatoire à chaque mise en veille, placez plusieurs fichiers .bmp dans {dir} (ou {legacy}).',
@@ -141,6 +147,7 @@ export const fr: Messages = {
   'install.remarkable.restart': 'Lancez {command} ou redémarrez la tablette.',
 
   'limit.crosspointOverlay.priority': 'Les fichiers {bmp} et {png} à la racine de la carte SD sont prioritaires sur le dossier. CrossPoint essaie de charger le BMP en premier.',
+  'limit.crosspointSleep.priority': 'Le fichier {file} à la racine est prioritaire sur {dir}. Retirez-le pour utiliser les images du dossier.',
   'limit.crosspoint.bmpOnly': 'Seuls les BMP non compressés jusqu’à {max} pixels sont lus pour les écrans de veille personnalisés.',
   'limit.crosspoint.firstSleep': 'La première mise en veille avec une nouvelle image est plus longue, le temps que le firmware la convertisse.',
   'limit.xteink.app': 'L’appli Xteink peut aussi envoyer des fonds d’écran via Cloud Sync.',
@@ -325,6 +332,7 @@ export const fr: Messages = {
   'device.ordinal': { one: '{n}re génération', other: '{n}e génération' },
   'method.crosspoint': 'CrossPoint 2.0.0',
   'method.crosspoint-overlay': 'Superposition de veille CrossPoint',
+  'method.crosspoint-sleep': 'Veille plein écran CrossPoint',
   'method.xteink-stock-official': 'Firmware d’origine Xteink',
   'method.xteink-stock-community': 'Firmware d’origine Xteink',
   'method.boox-screensaver': 'Firmware BOOX',
@@ -354,4 +362,8 @@ export const fr: Messages = {
   'overlay.sampleText': 'La pièce se remplissait peu à peu de lumière. Dehors, le premier tramway traversa la place. Elle posa sa tasse, tourna la page et poursuivit sa lecture.',
   'overlay.fitHelp.fit': 'L’image entière reste visible. Les marges vides restent transparentes.',
   'overlay.fitHelp.fill': 'L’image est agrandie ou réduite puis recadrée aux bords de l’écran. Sa transparence est conservée.',
+
+  'sleep.modeHint': 'Exporte un BMP 2 bits à quatre niveaux de gris aux dimensions de l’écran pour CrossPoint 2.0.0.',
+  'sleep.download': 'Télécharger sleep.bmp',
+  'sleep.downloadZip': 'Télécharger le ZIP de veille',
 };

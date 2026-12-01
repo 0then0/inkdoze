@@ -1,6 +1,6 @@
 import { SRC, bigmeProduct, booxProduct, koboProduct, mobileread, onyxRuProduct, pocketbookProduct, secondary, tolinoProduct } from './sources.ts';
 import { brand } from './define.ts';
-import type { InstallMethodId } from './install.ts';
+import { CROSSPOINT_SLEEP_METHOD, type InstallMethodId } from './install.ts';
 import { BOOX_RUSSIA } from './devices-boox-ru.ts';
 import { OTHER_BRANDS } from './devices-other.ts';
 import type { Device } from './types.ts';
@@ -18,7 +18,7 @@ const xteink = brand('Xteink', [
     h: 800,
     aliases: ['x4', 'xteink 4.3'],
     sources: [SRC.freeinkBoard, SRC.freeinkDisplay, SRC.crosspointGuide],
-    install: ['crosspoint', 'xteink-stock-community', 'crosspoint-overlay'],
+    install: ['crosspoint', 'xteink-stock-community', 'crosspoint-overlay', CROSSPOINT_SLEEP_METHOD],
   },
   {
     id: 'xteink-x4-classic',
@@ -51,7 +51,7 @@ const xteink = brand('Xteink', [
     h: 792,
     aliases: ['x3', 'xteink 3.7'],
     sources: [SRC.freeinkDisplay, SRC.crosspointGuide],
-    install: ['crosspoint', 'xteink-stock-community', 'crosspoint-overlay'],
+    install: ['crosspoint', 'xteink-stock-community', 'crosspoint-overlay', CROSSPOINT_SLEEP_METHOD],
   },
 ]);
 

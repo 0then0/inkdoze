@@ -5,6 +5,8 @@ export const ru: Messages = {
   'app.offline': 'Работает в браузере. Изображения не покидают устройство.',
   'app.language': 'Язык',
   'app.skip': 'Перейти к превью',
+  'app.menu': 'Меню',
+  'app.close': 'Закрыть',
 
   'offline.menu': 'Офлайн',
   'offline.prepare': 'Подготовить к работе офлайн',
@@ -56,7 +58,8 @@ export const ru: Messages = {
   'device.results': { one: '{count} модель', few: '{count} модели', many: '{count} моделей', other: '{count} модели' },
   'device.none': 'Ничего не найдено. Задайте размер вручную.',
   'device.custom': 'Свой размер',
-  'device.customHint': 'Ширина и высота задаются в разделе «Результат»',
+  'device.customHint': 'Ширина и высота задаются в ручных настройках',
+  'device.filters': 'Фильтры устройств',
   'device.selected': 'Выбранная модель',
   'device.color': 'Цветной экран',
   'device.grayscale': 'Ч/б экран',
@@ -92,6 +95,9 @@ export const ru: Messages = {
   'install.crosspointOverlay.extract': 'Для нескольких оверлеев распакуйте ZIP в корень SD-карты. При каждом переходе в сон CrossPoint выбирает случайный оверлей из папки {dir}.',
   'install.crosspointOverlay.copy': 'Для одного оверлея скопируйте {file} в корень SD-карты.',
   'install.crosspointOverlay.mode': 'В {firmware} откройте {menu}. Выберите {page} для текущего экрана или {cover} для обложки книги.',
+  'install.crosspointSleep.copy': 'Для одной заставки скопируйте {file} в корень SD-карты.',
+  'install.crosspointSleep.extract': 'Для набора распакуйте ZIP в корень SD-карты. Заставки будут в папке {dir}.',
+  'install.crosspointSleep.filter': 'Выберите {none} в настройке {menu}, чтобы отображались все четыре оттенка.',
   'install.crosspoint.mode': 'На читалке откройте {menu}.',
   'install.crosspoint.single': 'Скопируйте файл в корень SD-карты под именем {file}. Он важнее папок.',
   'install.crosspoint.multiple': 'Чтобы при каждом засыпании показывалась случайная картинка, положите несколько файлов .bmp в {dir} (или {legacy}).',
@@ -141,6 +147,7 @@ export const ru: Messages = {
   'install.remarkable.restart': 'Выполните {command} или перезагрузите планшет.',
 
   'limit.crosspointOverlay.priority': 'Файлы {bmp} и {png} в корне SD-карты имеют приоритет над папкой. CrossPoint сначала пробует загрузить BMP.',
+  'limit.crosspointSleep.priority': 'Файл {file} в корне SD-карты имеет приоритет над {dir}. Уберите его, чтобы использовать заставки из папки.',
   'limit.crosspoint.bmpOnly': 'Для своих экранов сна читается только несжатый BMP размером до {max} пикселей.',
   'limit.crosspoint.firstSleep': 'Первое засыпание с новым изображением длится дольше: прошивка его конвертирует.',
   'limit.xteink.app': 'Обои также можно отправить через Cloud Sync в приложении Xteink.',
@@ -330,6 +337,7 @@ export const ru: Messages = {
   'device.ordinal': { other: '{n}-е поколение' },
   'method.crosspoint': 'CrossPoint 2.0.0',
   'method.crosspoint-overlay': 'Оверлей экрана сна CrossPoint',
+  'method.crosspoint-sleep': 'Полноэкранная заставка CrossPoint',
   'method.xteink-stock-official': 'Штатная прошивка Xteink',
   'method.xteink-stock-community': 'Штатная прошивка Xteink',
   'method.boox-screensaver': 'Прошивка BOOX',
@@ -359,4 +367,8 @@ export const ru: Messages = {
   'overlay.sampleText': 'Комната постепенно наполнялась светом. За окном по площади проехал первый трамвай. Она поставила чашку на стол, перевернула страницу и продолжила читать.',
   'overlay.fitHelp.fit': 'Изображение целиком помещается на экране. Свободные поля остаются прозрачными.',
   'overlay.fitHelp.fill': 'Изображение масштабируется и обрезается по краям экрана с сохранением прозрачности.',
+
+  'sleep.modeHint': 'Экспортирует 2-битный BMP с четырьмя оттенками серого в размере экрана для CrossPoint 2.0.0.',
+  'sleep.download': 'Скачать sleep.bmp',
+  'sleep.downloadZip': 'Скачать ZIP с заставками',
 };

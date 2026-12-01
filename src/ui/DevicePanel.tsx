@@ -9,6 +9,7 @@ interface Props {
   state: AppState;
   device: Device | undefined;
   dispatch: (a: Action) => void;
+  onCustom: () => void;
 }
 
 /** Brands shown as chips before the "More brands" disclosure. */
@@ -28,41 +29,13 @@ function BrandChip({ brand, checked, onToggle }: { brand: Brand; checked: boolea
   );
 }
 
-export function DevicePanel({ state, device, dispatch }: Props) {
-  const tr = useI18n();
+export function DeviceFilters({ state, dispatch }: Pick<Props, 'state' | 'dispatch'>) {
+  const { t } = useI18n();
   const hiddenSelected = state.brands.some((b) => BRANDS_BY_POPULARITY.indexOf(b) >= MAIN_BRANDS);
   // The disclosure keeps the state the user gave it; it only opens itself to show a selected hidden brand.
   const [moreOpen, setMoreOpen] = useState(hiddenSelected);
-  const { t, tp } = tr;
-  const results = searchDevices({ query: state.query, brands: state.brands, color: state.colorFilter });
-  const filtered = state.query !== '' || state.brands.length > 0 || state.colorFilter !== 'any';
-
   return (
-    <section class="panel device-panel" aria-labelledby="device-title">
-      <div class="panel-head">
-        <h2 id="device-title">{t('device.title')}</h2>
-        <span class="muted small" aria-live="polite">
-          {tp('device.results', results.length)}
-        </span>
-      </div>
-
-      <label class="search">
-        <Icon name="search" />
-        <span class="sr-only">{t('device.search')}</span>
-        <input
-          type="search"
-          value={state.query}
-          placeholder={t('device.search')}
-          aria-describedby="device-search-hint"
-          autocomplete="off"
-          spellcheck={false}
-          onInput={(e) => dispatch({ type: 'setQuery', query: e.currentTarget.value })}
-        />
-      </label>
-      <p id="device-search-hint" class="hint">
-        {t('device.searchHint')}
-      </p>
-
+    <div class="device-filters">
       <fieldset class="chips">
         <legend>{t('device.brands')}</legend>
         {BRANDS_BY_POPULARITY.slice(0, MAIN_BRANDS).map((b) => (
@@ -99,6 +72,47 @@ export function DevicePanel({ state, device, dispatch }: Props) {
           </label>
         ))}
       </fieldset>
+      {(state.brands.length > 0 || state.colorFilter !== 'any') && (
+        <button type="button" class="link-button" onClick={() => dispatch({ type: 'clearFilters' })}>
+          {t('device.clearFilters')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function DevicePanel({ state, device, dispatch, onCustom }: Props) {
+  const tr = useI18n();
+  const { t, tp } = tr;
+  const results = searchDevices({ query: state.query, brands: state.brands, color: state.colorFilter });
+  const filtered = state.brands.length > 0 || state.colorFilter !== 'any';
+  return (
+    <section class="panel device-panel" aria-labelledby="device-title">
+      <div class="panel-head">
+        <h2 id="device-title">{t('device.title')}</h2>
+        <span class="muted small" aria-live="polite">{tp('device.results', results.length)}</span>
+      </div>
+      <p class="device-current small">
+        <span class="sr-only">{t('device.selected')}</span>
+        <strong>{device ? displayName(device) : t('device.custom')}</strong>
+        {device && (
+          <span class="muted">{t('preview.size', { w: String(device.resolution.width), h: String(device.resolution.height) })}</span>
+        )}
+      </p>
+      <label class="search">
+        <Icon name="search" />
+        <span class="sr-only">{t('device.search')}</span>
+        <input
+          type="search"
+          value={state.query}
+          placeholder={t('device.search')}
+          aria-describedby="device-search-hint"
+          autocomplete="off"
+          spellcheck={false}
+          onInput={(e) => dispatch({ type: 'setQuery', query: e.currentTarget.value })}
+        />
+      </label>
+      <p id="device-search-hint" class="sr-only">{t('device.searchHint')}</p>
       {filtered && (
         <button type="button" class="link-button" onClick={() => dispatch({ type: 'clearFilters' })}>
           {t('device.clearFilters')}
@@ -107,7 +121,10 @@ export function DevicePanel({ state, device, dispatch }: Props) {
 
       <div class="device-list" role="radiogroup" aria-labelledby="device-title" data-testid="device-list">
         <label class={`device-option custom-option${state.deviceId === null ? ' selected' : ''}`}>
-          <input type="radio" name="device" checked={state.deviceId === null} onChange={() => dispatch({ type: 'selectDevice', id: null })} />
+          <input type="radio" name="device" checked={state.deviceId === null} onChange={(e) => {
+            e.currentTarget.focus();
+            onCustom();
+          }} />
           <span class="device-name">{t('device.custom')}</span>
           <span class="device-meta">{t('device.customHint')}</span>
         </label>

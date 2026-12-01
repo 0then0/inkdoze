@@ -66,12 +66,12 @@ export function InstallGuide({ device, method, onMethod, onUseName }: Props) {
     : undefined;
 
   return (
-    <section class="panel install-panel" aria-labelledby="install-title" data-testid="install-guide">
+    <section class="install-panel" aria-labelledby="install-title" data-testid="install-guide">
       <div class="device-card">
         <p class="eyebrow">{t('device.selected')}</p>
-        <h2 id="install-title">
+        <h3 id="install-title">
           {device.brand} {device.model}
-        </h2>
+        </h3>
         <p class="muted">{generationLabel(device, tr)}</p>
         <dl class="facts">
           <div>
@@ -100,7 +100,6 @@ export function InstallGuide({ device, method, onMethod, onUseName }: Props) {
         {same.length > 0 && <p class="hint">{t('device.sameSize', { list: same.join(', ') })}</p>}
       </div>
 
-      <h3 class="section-title">{t('install.title')}</h3>
       {methods.length === 0 && <p class="callout">{t('install.sizeOnly')}</p>}
       {methods.length > 1 && (
         <fieldset class="method-tabs">

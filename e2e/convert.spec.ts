@@ -13,6 +13,8 @@ import {
   expectGray,
   luma,
   makePng,
+  openManual,
+  openTool,
   parseBmp,
   quadrants,
   readZip,
@@ -26,10 +28,10 @@ const png = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/png', bu
 async function open(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('inkdoze.locale', 'en');
-    localStorage.setItem('inkdoze.manualSettings', 'open');
   });
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'InkDoze' })).toBeVisible();
+  await openManual(page);
 }
 
 async function setFormat(page: Page, value: string) {
@@ -261,8 +263,10 @@ test.describe('single image', () => {
     await page.getByRole('searchbox').fill('pw5');
     await expect(page.locator('[data-device]')).toHaveCount(1);
     await page.locator('[data-device="kindle-paperwhite-5"]').click();
+    await page.getByTestId('open-install').click();
     await expect(page.getByTestId('device-resolution')).toContainText('1236 × 1648');
     await expect(page.getByTestId('install-guide')).toContainText('Book cover only');
+    await page.keyboard.press('Escape');
 
     await addFiles(page, [png('q.png', quadrants())]);
     await waitReady(page, 1);
@@ -282,6 +286,7 @@ test.describe('single image', () => {
   });
 
   test('the "More brands" disclosure stays open while brands are toggled', async ({ page }) => {
+    await openTool(page, 'filters');
     const more = page.locator('.more-brands');
     await more.locator('summary').click();
     const chip = more.locator('.chip').first();

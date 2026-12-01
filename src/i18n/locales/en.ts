@@ -9,6 +9,8 @@ export const en = {
   'app.offline': 'Runs in your browser. Images never leave this device.',
   'app.language': 'Language',
   'app.skip': 'Skip to preview',
+  'app.menu': 'Menu',
+  'app.close': 'Close',
 
   'offline.menu': 'Offline',
   'offline.prepare': 'Prepare for offline use',
@@ -60,7 +62,8 @@ export const en = {
   'device.results': { one: '{count} model', other: '{count} models' },
   'device.none': 'No models match. Use a custom size instead.',
   'device.custom': 'Custom size',
-  'device.customHint': 'Set width and height in Output',
+  'device.customHint': 'Set width and height in Manual settings',
+  'device.filters': 'Device filters',
   'device.selected': 'Selected e-reader',
   'device.color': 'Colour',
   'device.grayscale': 'Grayscale',
@@ -96,6 +99,9 @@ export const en = {
   'install.crosspointOverlay.extract': 'For a batch, extract the ZIP to the root of the SD card. CrossPoint picks an overlay from {dir} at random each time the reader sleeps.',
   'install.crosspointOverlay.copy': 'For a single overlay, copy {file} to the root of the SD card.',
   'install.crosspointOverlay.mode': 'In {firmware}, open {menu}. Choose {page} for the current screen or {cover} for the book cover.',
+  'install.crosspointSleep.copy': 'For one image, copy {file} to the root of the SD card.',
+  'install.crosspointSleep.extract': 'For a batch, extract the ZIP to the root of the SD card to install the images in {dir}.',
+  'install.crosspointSleep.filter': 'Set {menu} to {none} to display all four shades.',
   'install.crosspoint.mode': 'On the reader, open {menu}.',
   'install.crosspoint.single': 'Copy the file to the root of the SD card as {file}. It takes priority over folders.',
   'install.crosspoint.multiple': 'For a random image on every sleep, put several .bmp files in {dir} (or {legacy}) instead.',
@@ -145,6 +151,7 @@ export const en = {
   'install.remarkable.restart': 'Run {command} or restart the tablet.',
 
   'limit.crosspointOverlay.priority': 'In the root of the SD card, {bmp} and {png} take priority over the folder. CrossPoint tries the BMP first.',
+  'limit.crosspointSleep.priority': 'A root-level {file} takes priority over {dir}. Remove it to use the images in the folder.',
   'limit.crosspoint.bmpOnly': 'Only uncompressed BMP is read for custom sleep images, up to {max} pixels.',
   'limit.crosspoint.firstSleep': 'The first sleep with a new image takes longer while the firmware converts it.',
   'limit.xteink.app': 'The Xteink app can also send wallpapers over Cloud Sync.',
@@ -328,6 +335,7 @@ export const en = {
   'device.ordinal': { one: '{n}st generation', two: '{n}nd generation', few: '{n}rd generation', other: '{n}th generation' },
   'method.crosspoint': 'CrossPoint 2.0.0',
   'method.crosspoint-overlay': 'CrossPoint sleep overlay',
+  'method.crosspoint-sleep': 'CrossPoint full-screen sleep image',
   'method.xteink-stock-official': 'Xteink stock firmware',
   'method.xteink-stock-community': 'Xteink stock firmware',
   'method.boox-screensaver': 'BOOX firmware',
@@ -357,6 +365,10 @@ export const en = {
   'overlay.sampleText': 'The room slowly filled with light. Outside, the first tram crossed the square. She set her cup down, turned a page and kept reading.',
   'overlay.fitHelp.fit': 'Keeps the whole image visible. Empty margins stay transparent.',
   'overlay.fitHelp.fill': 'Scales and crops the image to the screen edges, preserving its transparency.',
+
+  'sleep.modeHint': 'Exports a screen-sized 2-bit BMP with four shades of gray for CrossPoint 2.0.0.',
+  'sleep.download': 'Download sleep.bmp',
+  'sleep.downloadZip': 'Download sleep ZIP',
 } as const;
 
 export type EnMessages = typeof en;

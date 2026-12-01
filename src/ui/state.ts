@@ -1,10 +1,10 @@
 import type { Brand } from '../catalog/types.ts';
 import { getDevice } from '../catalog/index.ts';
-import { CROSSPOINT_OVERLAY_METHOD } from '../catalog/install.ts';
+import { CROSSPOINT_OVERLAY_METHOD, CROSSPOINT_SLEEP_METHOD } from '../catalog/install.ts';
 import { DEFAULT_ADJUST, DEFAULT_SETTINGS, type Adjustments, type OutputSettings } from '../pipeline/types.ts';
 import type { TextKey } from '../i18n/keys.ts';
 import type { HeicDecoder } from '../worker/protocol.ts';
-import { sameProfileContext, type ProcessingProfile } from './profiles.ts';
+import { profileMode, sameProfileContext, type ProcessingProfile } from './profiles.ts';
 
 export type FileStatus = 'loading' | 'ready' | 'error';
 
@@ -25,7 +25,13 @@ export interface ImageItem {
 }
 
 export type Scope = 'all' | 'one';
-export type OutputMode = 'standard' | typeof CROSSPOINT_OVERLAY_METHOD;
+export const CROSSPOINT_OUTPUT_MODES = [CROSSPOINT_SLEEP_METHOD, CROSSPOINT_OVERLAY_METHOD] as const;
+export type OutputMode = 'standard' | (typeof CROSSPOINT_OUTPUT_MODES)[number];
+
+const CROSSPOINT_SETTINGS = {
+  [CROSSPOINT_SLEEP_METHOD]: ['fit', 'background', 'autoTone', 'brightness', 'contrast', 'invert', 'dither'],
+  [CROSSPOINT_OVERLAY_METHOD]: ['fit'],
+} as const satisfies Record<Exclude<OutputMode, 'standard'>, readonly (keyof OutputSettings)[]>;
 
 export interface AppState {
   images: ImageItem[];
@@ -75,12 +81,22 @@ export type Action =
   | { type: 'setColorFilter'; value: AppState['colorFilter'] }
   | { type: 'clearFilters' };
 
-export function effectiveSettings(state: Pick<AppState, 'batch'>, item: ImageItem | undefined): OutputSettings {
-  return item ? { ...state.batch, ...item.overrides } : state.batch;
+export function effectiveSettings(state: Pick<AppState, 'batch' | 'outputMode'>, item: ImageItem | undefined): OutputSettings {
+  const settings = item ? { ...state.batch, ...item.overrides } : state.batch;
+  return state.outputMode === CROSSPOINT_SLEEP_METHOD
+    ? { ...settings, target: 'device', format: 'bmp2', colorMode: 'grayscale', levels: 4 }
+    : settings;
 }
 
-export function hasOverrides(item: ImageItem): boolean {
-  return Object.keys(item.overrides).length > 0;
+export function hasOverrides(item: ImageItem, mode: OutputMode): boolean {
+  return mode === 'standard'
+    ? Object.keys(item.overrides).length > 0
+    : CROSSPOINT_SETTINGS[mode].some((key) => item.overrides[key] !== undefined);
+}
+
+function availableMode(deviceId: string | null, mode: OutputMode): OutputMode {
+  if (mode === 'standard') return mode;
+  return deviceId && getDevice(deviceId)?.install.includes(mode) ? mode : 'standard';
 }
 
 function patchImage(state: AppState, id: string, fn: (item: ImageItem) => ImageItem): AppState {
@@ -111,15 +127,17 @@ export function reducer(state: AppState, action: Action): AppState {
         ...state,
         deviceId: action.id,
         methodId: null,
-        outputMode: action.id && getDevice(action.id)?.install.includes(CROSSPOINT_OVERLAY_METHOD) ? state.outputMode : 'standard',
+        outputMode: availableMode(action.id, state.outputMode),
         batch: action.id ? { ...state.batch, target: 'device' } : { ...state.batch, target: 'custom' },
       };
-    case 'selectMethod':
-      return action.id === CROSSPOINT_OVERLAY_METHOD
-        ? { ...state, outputMode: CROSSPOINT_OVERLAY_METHOD }
+    case 'selectMethod': {
+      const mode = CROSSPOINT_OUTPUT_MODES.find((id) => id === action.id);
+      return mode
+        ? { ...state, outputMode: availableMode(state.deviceId, mode) }
         : { ...state, methodId: action.id, outputMode: 'standard' };
+    }
     case 'setOutputMode':
-      return { ...state, outputMode: action.mode };
+      return { ...state, outputMode: availableMode(state.deviceId, action.mode) };
     case 'setScope':
       return { ...state, scope: action.scope };
     case 'setSettings': {
@@ -128,14 +146,21 @@ export function reducer(state: AppState, action: Action): AppState {
       }
       return { ...state, batch: { ...state.batch, ...action.patch } };
     }
-    case 'applyProfile':
-      if (!sameProfileContext(state, action.profile)) return state;
-      return { ...state, batch: { ...state.batch, ...action.profile.settings } };
+    case 'applyProfile': {
+      const { profile } = action;
+      if (!sameProfileContext({ deviceId: state.deviceId, outputMode: profileMode(state.outputMode) }, profile)) return state;
+      if (state.outputMode === CROSSPOINT_SLEEP_METHOD && profile.outputMode === 'standard') {
+        const { settings } = profile;
+        const patch = Object.fromEntries(CROSSPOINT_SETTINGS[CROSSPOINT_SLEEP_METHOD].map((key) => [key, settings[key]]));
+        return { ...state, batch: { ...state.batch, ...patch } };
+      }
+      return { ...state, batch: { ...state.batch, ...profile.settings } };
+    }
     case 'resetOverrides':
       return patchImage(state, action.id, (i) => {
-        if (state.outputMode !== CROSSPOINT_OVERLAY_METHOD) return { ...i, overrides: {} };
+        if (state.outputMode === 'standard') return { ...i, overrides: {} };
         const overrides = { ...i.overrides };
-        delete overrides.fit;
+        for (const key of CROSSPOINT_SETTINGS[state.outputMode]) delete overrides[key];
         return { ...i, overrides };
       });
     case 'setAdjust':

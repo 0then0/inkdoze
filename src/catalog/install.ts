@@ -4,10 +4,12 @@ import type { InstallMethod } from './types.ts';
 const VERIFIED = '2026-11-10';
 
 export const CROSSPOINT_OVERLAY_METHOD = 'crosspoint-overlay';
+export const CROSSPOINT_SLEEP_METHOD = 'crosspoint-sleep';
 
 export type InstallMethodId =
   | 'crosspoint'
   | typeof CROSSPOINT_OVERLAY_METHOD
+  | typeof CROSSPOINT_SLEEP_METHOD
   | 'xteink-stock-official'
   | 'xteink-stock-community'
   | 'boox-screensaver'
@@ -51,6 +53,24 @@ export const INSTALL_METHODS: Record<InstallMethodId, InstallMethod> = {
     ],
     sources: [SRC.crosspointGuide, SRC.crosspointSleep, SRC.crosspointBitmap, SRC.crosspointRelease],
     verified: VERIFIED,
+  },
+  [CROSSPOINT_SLEEP_METHOD]: {
+    id: CROSSPOINT_SLEEP_METHOD,
+    status: 'third-party',
+    software: 'CrossPoint 2.0.0',
+    communityDocumented: false,
+    formats: ['bmp2'],
+    recommendedFormat: 'bmp2',
+    fileName: 'sleep',
+    steps: [
+      { key: 'install.crosspoint.mode', params: { menu: 'Settings › Display › Sleep Screen › Custom' } },
+      { key: 'install.crosspointSleep.copy', params: { file: 'sleep.bmp' } },
+      { key: 'install.crosspointSleep.extract', params: { dir: '.sleep/' } },
+      { key: 'install.crosspointSleep.filter', params: { menu: 'Sleep Screen Cover Filter', none: 'None' } },
+    ],
+    limitations: [{ key: 'limit.crosspointSleep.priority', params: { file: 'sleep.bmp', dir: '.sleep/' } }],
+    sources: [SRC.crosspointCustomGuide, SRC.crosspointSleep, SRC.crosspointBitmap, SRC.crosspointRelease],
+    verified: '2026-12-01',
   },
   [CROSSPOINT_OVERLAY_METHOD]: {
     id: CROSSPOINT_OVERLAY_METHOD,

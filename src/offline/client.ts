@@ -12,6 +12,13 @@ function newest(registration: ServiceWorkerRegistration): ServiceWorker | null {
   return registration.installing ?? registration.waiting ?? registration.active;
 }
 
+function canCheckActiveBuild(registration: ServiceWorkerRegistration, worker: ServiceWorker): boolean {
+  if (registration.active !== worker) return false;
+  // WebKit can leave the controller's state at activating after a claim in
+  // another tab. The claimed worker can answer for its own installed cache.
+  return worker.state === 'activated' || (worker.state === 'activating' && navigator.serviceWorker.controller === worker);
+}
+
 function activation(registration: ServiceWorkerRegistration, worker: ServiceWorker): Promise<'activated' | 'waiting'> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => finish(), 90_000);
@@ -68,7 +75,7 @@ export async function offlineStatus(prepare = false): Promise<OfflineStatus> {
       if (!registration || !worker) {
         registration = await serviceWorkers.register(SCRIPT, { scope: SCOPE, updateViaCache: 'none' });
         worker = newest(registration);
-      } else if (worker.state === 'activated') {
+      } else if (canCheckActiveBuild(registration, worker)) {
         // update() can resolve before installation succeeds. Keep the candidate
         // so an install failure cannot be mistaken for readiness of the old worker.
         const current = registration;
@@ -85,7 +92,7 @@ export async function offlineStatus(prepare = false): Promise<OfflineStatus> {
     }
 
     if (!registration || !worker) return prepare ? 'error' : 'idle';
-    if (await activation(registration, worker) === 'waiting') return 'waiting';
+    if (!canCheckActiveBuild(registration, worker) && await activation(registration, worker) === 'waiting') return 'waiting';
     return await askWorker(worker, prepare);
   } catch (error) {
     return error instanceof DOMException && error.name === 'SecurityError' ? 'unsupported' : 'error';

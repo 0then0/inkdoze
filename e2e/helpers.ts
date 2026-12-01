@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { crc32, deflateSync } from 'node:zlib';
-import { expect, type Download, type Page } from '@playwright/test';
+import { expect, type Download, type Locator, type Page } from '@playwright/test';
+import type { AppTool } from '../src/ui/AppHeader.tsx';
 
 export type Rgba = [number, number, number, number];
 
@@ -165,6 +166,10 @@ export function readZip(b: Buffer): Array<{ name: string; data: Buffer; crc: num
     const nameLen = b.readUInt16LE(p + 28);
     const local = b.readUInt32LE(p + 42);
     const name = b.toString('utf8', p + 46, p + 46 + nameLen);
+    expect(b.readUInt16LE(p + 10)).toBe(0);
+    expect(b.readUInt32LE(local)).toBe(0x04034b50);
+    expect(b.readUInt16LE(local + 8)).toBe(0);
+    expect(b.toString('utf8', local + 30, local + 30 + b.readUInt16LE(local + 26))).toBe(name);
     const start = local + 30 + b.readUInt16LE(local + 26) + b.readUInt16LE(local + 28);
     const data = b.subarray(start, start + size);
     expect(crc32(data), `crc of ${name}`).toBe(crc);
@@ -186,6 +191,13 @@ export async function waitPreview(page: Page, size: string) {
   await expect(page.getByTestId('preview-size')).toHaveText(new RegExp(size.replace('×', '×')), { timeout: 20_000 });
 }
 
+export function receivesPointerAtCenter(locator: Locator): Promise<boolean> {
+  return locator.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  });
+}
+
 /** Sample the preview canvas at positions relative to its size. */
 export async function previewAt(page: Page, points: Array<[number, number]>): Promise<Rgba[]> {
   return page.getByTestId('preview-canvas').evaluate((c: HTMLCanvasElement, pts) => {
@@ -199,7 +211,33 @@ export async function selectDevice(page: Page, query: string, id: string) {
   await page.locator(`[data-device="${id}"]`).click();
 }
 
+export async function openTool(page: Page, tool: AppTool) {
+  const menu = page.getByTestId('app-menu-panel');
+  if (!await menu.isVisible()) await page.getByTestId('app-menu').click();
+  await menu.locator(`[data-tool="${tool}"]`).click();
+}
+
+export async function openManual(page: Page) {
+  const heading = page.getByTestId('manual-settings');
+  if (!await heading.isVisible()) await openTool(page, 'manual');
+  await expect(heading).toBeVisible();
+}
+
+export async function openProfiles(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Processing profiles', exact: true });
+  if (!await dialog.isVisible()) await openTool(page, 'profiles');
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+export async function closeProfiles(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Processing profiles', exact: true });
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
 export async function setCustomSize(page: Page, width: number, height: number) {
+  await openManual(page);
   await page.locator('input[name="target"][value="custom"]').check({ force: true });
   await page.getByTestId('custom-width').fill(String(width));
   await page.getByTestId('custom-width').blur();
@@ -208,6 +246,7 @@ export async function setCustomSize(page: Page, width: number, height: number) {
 }
 
 export async function enterProfileName(page: Page, name: string) {
+  await openProfiles(page);
   await page.getByRole('button', { name: 'Save batch settings as a profile', exact: true }).click();
   const input = page.getByRole('textbox', { name: 'Profile name', exact: true });
   await expect(input).toBeFocused();
@@ -222,6 +261,7 @@ export async function saveProfile(page: Page, name: string) {
 }
 
 export async function exportProfileFile(page: Page) {
+  await openProfiles(page);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Export profile', exact: true }).click(),
@@ -240,6 +280,7 @@ export async function chooseProfileFile(page: Page, file: { name: string; mimeTy
 }
 
 export async function openProfileFile(page: Page, file: Parameters<typeof chooseProfileFile>[1]) {
+  await openProfiles(page);
   await page.getByRole('button', { name: 'Import profile', exact: true }).click();
   return chooseProfileFile(page, file);
 }

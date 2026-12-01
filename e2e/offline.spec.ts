@@ -5,7 +5,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test as base, type Page } from '@playwright/test';
 import { build } from 'vite';
-import { addFiles, bmpPixel, decodeInPage, downloadBytes, enterProfileName, expectColor, exportProfileFile, makePng, openProfileFile, parseBmp, previewAt, quadrants, readZip, saveProfile, setCustomSize, waitPreview, waitReady } from './helpers.ts';
+import { addFiles, bmpPixel, closeProfiles, decodeInPage, downloadBytes, enterProfileName, expectColor, exportProfileFile, makePng, openManual, openProfileFile, openProfiles, openTool, parseBmp, previewAt, quadrants, readZip, saveProfile, setCustomSize, waitPreview, waitReady } from './helpers.ts';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const PREFIX = '/inkdoze/';
@@ -19,10 +19,6 @@ function button(page: Page, name = 'Prepare for offline use') {
   return page.getByRole('button', { name, exact: true });
 }
 
-function offlineToggle(page: Page) {
-  return page.getByText('Offline', { exact: true });
-}
-
 function status(page: Page) {
   return page.getByTestId('offline-status');
 }
@@ -30,10 +26,10 @@ function status(page: Page) {
 async function open(page: Page, url = './') {
   await page.addInitScript(() => {
     localStorage.setItem('inkdoze.locale', 'en');
-    localStorage.setItem('inkdoze.manualSettings', 'open');
   });
   await page.goto(url);
   await expect(page.getByRole('heading', { name: 'InkDoze' })).toBeVisible();
+  await openManual(page);
 }
 
 async function prepare(page: Page, label?: string) {
@@ -138,23 +134,22 @@ test('exports online, then reopens offline and imports a Display P3 HEIC first',
   await waitReady(page, 1);
   await downloadPng(page, []);
 
-  const toggle = offlineToggle(page);
+  const menu = page.getByTestId('app-menu');
+  const offlineEntry = page.locator('[data-tool="offline"]');
   await expect(button(page)).toBeHidden();
-  await page.getByTestId('locale').focus();
-  await page.keyboard.press('Shift+Tab');
-  await expect(toggle).toBeFocused();
-  await page.keyboard.press('Enter');
+  await menu.press('Enter');
+  await expect(offlineEntry).toBeVisible();
+  await offlineEntry.press('Enter');
   await expect(button(page)).toBeEnabled();
-  await page.keyboard.press('Tab');
-  await expect(button(page)).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Offline', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(button(page)).toBeHidden();
-  await expect(toggle).toBeFocused();
-  await toggle.click();
+  await expect(menu).toBeFocused();
+  await openTool(page, 'offline');
   expect(requested.some((path) => DECODER.test(path) || path.endsWith('/sw.js'))).toBe(false);
 
   await prepare(page);
-  await page.getByRole('heading', { name: 'InkDoze' }).click();
+  await page.keyboard.press('Escape');
   await expect(status(page)).toBeHidden();
   await expect(page.locator('.file-item')).toHaveCount(1);
   const url = page.url();
@@ -168,8 +163,9 @@ test('exports online, then reopens offline and imports a Display P3 HEIC first',
     if (response.fromServiceWorker()) cachedResponses.push(new URL(response.url()).pathname);
   });
   await open(reopened, url);
-  await offlineToggle(reopened).click();
+  await openTool(reopened, 'offline');
   await expect(status(reopened)).toHaveText(READY);
+  await reopened.keyboard.press('Escape');
   await expect(reopened.locator('.file-item')).toHaveCount(0);
   const decoder = browserName === 'webkit' && process.platform === 'darwin' ? 'native' : 'wasm';
   const buffer = await readFile(new URL('../tests/fixtures/display-p3-swatches.heic', import.meta.url));
@@ -214,7 +210,8 @@ test('applies a saved processing profile to a new batch after reopening offline'
     await expect(tab.getByRole('combobox', { name: 'Processing profiles' }).locator('option')).toHaveCount(3);
   }
   await otherTab.close();
-  await offlineToggle(page).click();
+  await closeProfiles(page);
+  await openTool(page, 'offline');
   await prepare(page);
 
   const url = page.url();
@@ -233,6 +230,7 @@ test('applies a saved processing profile to a new batch after reopening offline'
     { name: 'tall.png', mimeType: 'image/png', buffer: tall },
   ]);
   await waitReady(reopened, 2);
+  await openProfiles(reopened);
   const profiles = reopened.getByRole('combobox', { name: 'Processing profiles' });
   await expect(profiles.locator('option')).toHaveCount(3);
   await expect(profiles.locator('option', { hasText: 'Other tab' })).toHaveCount(1);
@@ -240,6 +238,7 @@ test('applies a saved processing profile to a new batch after reopening offline'
   await waitPreview(reopened, '480 × 800');
   await expect(reopened.getByTestId('format')).toHaveValue('auto');
   await reopened.getByRole('button', { name: 'Apply profile', exact: true }).click();
+  await closeProfiles(reopened);
   await waitPreview(reopened, '96 × 128');
   await expect(reopened.getByTestId('format')).toHaveValue('bmp2');
   await expect(reopened.locator('#tone-contrast')).toHaveValue('25');
@@ -278,7 +277,7 @@ test('imports a local profile JSON and downloads an image after reopening offlin
   try {
     const preparation = await receiving.newPage();
     await open(preparation, url);
-    await offlineToggle(preparation).click();
+    await openTool(preparation, 'offline');
     await prepare(preparation);
     await preparation.close();
     await receiving.setOffline(true);
@@ -286,7 +285,9 @@ test('imports a local profile JSON and downloads an image after reopening offlin
     const reopened = await receiving.newPage();
     await open(reopened, url);
     expect(await reopened.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(`${url}sw.js`);
+    await openProfiles(reopened);
     await expect(reopened.getByText('No profiles for this model and output mode.')).toBeVisible();
+    await closeProfiles(reopened);
     await addFiles(reopened, [{ name: 'offline.png', mimeType: 'image/png', buffer: quadrants() }]);
     await waitReady(reopened, 1);
     const dialog = await openProfileFile(reopened, path);
@@ -296,6 +297,7 @@ test('imports a local profile JSON and downloads an image after reopening offlin
     await waitPreview(reopened, '480 × 800');
     await expect(reopened.getByTestId('format')).toHaveValue('auto');
     await reopened.getByRole('button', { name: 'Apply profile', exact: true }).click();
+    await closeProfiles(reopened);
     await waitPreview(reopened, '80 × 120');
 
     const [download] = await Promise.all([reopened.waitForEvent('download'), reopened.getByTestId('download-one').click()]);
@@ -313,17 +315,49 @@ test('imports a local profile JSON and downloads an image after reopening offlin
 
 test('preparing in one tab updates the offline status of an already open tab', async ({ page, context }) => {
   await open(page);
-  await offlineToggle(page).click();
+  await openTool(page, 'offline');
   await expect(button(page)).toBeEnabled();
 
   const secondTab = await context.newPage();
   await open(secondTab, page.url());
-  await offlineToggle(secondTab).click();
+  await openTool(secondTab, 'offline');
   await prepare(secondTab);
 
   await context.setOffline(true);
   await expect(status(page)).toHaveText(READY);
   await expect(button(page, 'Check for offline updates')).toBeVisible();
+});
+
+test('a claimed tab can verify and update its offline build with stale activation state', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    // WebKit can leave the controller object in activating in another tab.
+    // Preserve the real worker, messaging, registration and cache.
+    const state = Object.getOwnPropertyDescriptor(ServiceWorker.prototype, 'state')!;
+    Object.defineProperty(ServiceWorker.prototype, 'state', {
+      ...state,
+      get(this: ServiceWorker) {
+        const actual = state.get!.call(this);
+        return actual === 'activated' && navigator.serviceWorker.controller === this ? 'activating' : actual;
+      },
+    });
+  });
+  await open(page);
+  await openTool(page, 'offline');
+  await expect(button(page)).toBeEnabled();
+
+  const secondTab = await context.newPage();
+  await open(secondTab, page.url());
+  await openTool(secondTab, 'offline');
+  await prepare(secondTab);
+
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state)).toBe('activating');
+  await expect(status(page)).toHaveText(READY);
+  await prepare(page, 'Check for offline updates');
+  await context.setOffline(true);
+  const reopened = await context.newPage();
+  await open(reopened, page.url());
+  await openTool(reopened, 'offline');
+  await expect(status(reopened)).toHaveText(READY);
 });
 
 test('a missing required asset prevents readiness and preparation can be retried', async ({ page, site }) => {
@@ -335,7 +369,7 @@ test('a missing required asset prevents readiness and preparation can be retried
     return { status: 404 };
   });
   await open(page, site.url);
-  await offlineToggle(page).click();
+  await openTool(page, 'offline');
   try {
     await button(page).click();
     await expect(status(page)).toHaveText('Preparing files for offline use…');
@@ -356,7 +390,7 @@ test('a missing required asset prevents readiness and preparation can be retried
 test('exhausted storage prevents readiness and an evicted build can be prepared again', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'The test sets a temporary Chromium storage quota.');
   await open(page);
-  await offlineToggle(page).click();
+  await openTool(page, 'offline');
   const session = await context.newCDPSession(page);
   const origin = new URL(page.url()).origin;
   await session.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: 1024 });
@@ -364,14 +398,17 @@ test('exhausted storage prevents readiness and an evicted build can be prepared 
   await expect(status(page)).toContainText('available browser storage');
   await session.send('Storage.overrideQuotaForOrigin', { origin });
   await prepare(page, RETRY);
+  await page.keyboard.press('Escape');
   await saveProfile(page, 'Stored outside the cache');
 
   const names = await page.evaluate(() => caches.keys());
   expect(names).toHaveLength(1);
   await page.evaluate((name) => caches.delete(name), names[0]!);
   await page.reload();
+  await openProfiles(page);
   await expect(page.getByRole('combobox', { name: 'Processing profiles' }).locator('option')).toHaveText(['Choose a profile', 'Stored outside the cache']);
-  await offlineToggle(page).click();
+  await closeProfiles(page);
+  await openTool(page, 'offline');
   await prepare(page);
   expect(await page.evaluate(() => caches.keys())).toEqual(names);
 });
@@ -393,7 +430,7 @@ test('an incomplete update keeps A available until the full B build can activate
     }] },
   });
   await open(page, site.url);
-  await offlineToggle(page).click();
+  await openTool(page, 'offline');
   await page.evaluate(() => caches.open('inkdoze-offline-unrelated').then(() => undefined));
   await prepare(page);
   const a = page;
@@ -423,6 +460,7 @@ test('an incomplete update keeps A available until the full B build can activate
   site.restore();
   await button(a, RETRY).click();
   await expect(status(a)).toContainText('Update saved. Close all InkDoze tabs');
+  await a.keyboard.press('Escape');
   const cachedA = context.waitForEvent('response', (response) =>
     /\/heic\.worker-[\w-]+\.js$/.test(response.url()) && response.fromServiceWorker());
   await exportPortrait(a, 'wasm');
@@ -446,8 +484,9 @@ test('an incomplete update keeps A available until the full B build can activate
   await open(b, site.url);
   await cachedB;
   await expect(b.locator('.tagline')).toHaveText(TAGLINE_B);
-  await offlineToggle(b).click();
+  await openTool(b, 'offline');
   await expect(status(b)).toHaveText(READY);
+  await b.keyboard.press('Escape');
   const cachedDecoderB = context.waitForEvent('response', (result) => result.url().endsWith(decoderB) && result.fromServiceWorker());
   await exportPortrait(b, 'wasm');
   await cachedDecoderB;

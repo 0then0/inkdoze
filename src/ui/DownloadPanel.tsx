@@ -1,7 +1,8 @@
+import { CROSSPOINT_OVERLAY_METHOD, CROSSPOINT_SLEEP_METHOD } from '../catalog/install.ts';
 import { useI18n } from '../i18n/index.ts';
 import { Icon } from './Icon.tsx';
 import { Rich } from './InstallGuide.tsx';
-import type { ImageItem } from './state.ts';
+import type { ImageItem, OutputMode } from './state.ts';
 
 export interface Progress {
   done: number;
@@ -17,22 +18,48 @@ interface Props {
   message: string | null;
   /** Offer an EPUB with the image as its cover (install methods that only show book covers). */
   epub: boolean;
-  overlay: boolean;
+  outputMode: OutputMode;
+  availableModes: Array<Exclude<OutputMode, 'standard'>>;
   waitingForPreview: boolean;
+  onMode: (mode: OutputMode) => void;
+  onInstall: (() => void) | undefined;
   onOne: () => void;
   onEpub: () => void;
   onAll: () => void;
   onCancel: () => void;
 }
 
-export function DownloadPanel({ selected, fileName, summary, readyCount, progress, message, epub, overlay, waitingForPreview, onOne, onEpub, onAll, onCancel }: Props) {
+export function DownloadPanel({
+  selected, fileName, summary, readyCount, progress, message, epub, outputMode, availableModes, waitingForPreview,
+  onMode, onInstall, onOne, onEpub, onAll, onCancel,
+}: Props) {
   const { t } = useI18n();
+  const overlay = outputMode === CROSSPOINT_OVERLAY_METHOD;
+  const sleep = outputMode === CROSSPOINT_SLEEP_METHOD;
   const busy = progress !== null;
+  const modeHint = !summary && (overlay ? 'overlay.backgroundHint' : sleep ? 'sleep.modeHint' : null);
   return (
-    <section class="panel download-panel" aria-labelledby="download-title">
-      <h2 id="download-title" class="sr-only">
-        {t('download.title')}
-      </h2>
+    <section class="panel download-panel" aria-labelledby="download-title" data-ready={readyCount > 0 ? 'true' : undefined}>
+      <h2 id="download-title">{t('settings.title')}</h2>
+      {availableModes.length > 0 && (
+        <div class="field">
+          <label class="sr-only" for="output-mode">{t('overlay.mode')}</label>
+          <select
+            id="output-mode"
+            data-testid="output-mode"
+            aria-describedby={modeHint ? 'output-mode-hint' : undefined}
+            value={outputMode}
+            onChange={(e) => {
+              const { value } = e.currentTarget;
+              onMode(availableModes.find((mode) => mode === value) ?? 'standard');
+            }}
+          >
+            <option value="standard">{t('overlay.standard')}</option>
+            {availableModes.map((mode) => <option key={mode} value={mode}>{t(`method.${mode}`)}</option>)}
+          </select>
+          {modeHint && <p id="output-mode-hint" class="hint">{t(modeHint)}</p>}
+        </div>
+      )}
       {summary && (
         <p class="small muted" data-testid="output-summary">
           {summary}
@@ -64,13 +91,23 @@ export function DownloadPanel({ selected, fileName, summary, readyCount, progres
       <div class="download-buttons">
         <button type="button" class={epub ? 'button' : 'button primary'} disabled={busy || waitingForPreview || selected?.status !== 'ready'} onClick={onOne} data-testid="download-one">
           <Icon name="download" />
-          {t(overlay ? 'overlay.download' : 'download.one')}
+          {t(overlay ? 'overlay.download' : sleep ? 'sleep.download' : 'download.one')}
         </button>
-        <button type="button" class="button" disabled={busy || readyCount === 0} onClick={onAll} data-testid="download-all">
-          <Icon name="download" />
-          {overlay ? t('overlay.downloadZip') : readyCount > 1 ? t('download.all', { count: readyCount }) : t('download.allOne')}
-        </button>
+        {readyCount > (sleep ? 1 : 0) && (
+          <button type="button" class="button" disabled={busy} onClick={onAll} data-testid="download-all">
+            <Icon name="download" />
+            {overlay ? t('overlay.downloadZip') : sleep ? t('sleep.downloadZip') : readyCount > 1 ? t('download.all', { count: readyCount }) : t('download.allOne')}
+          </button>
+        )}
       </div>
+      {onInstall && (
+        <button type="button" class="link-button" aria-haspopup="dialog" data-testid="open-install" onClick={(event) => {
+          event.currentTarget.focus();
+          onInstall();
+        }}>
+          {t('install.title')}
+        </button>
+      )}
       {progress && (
         <div class="progress" role="status">
           <progress max={progress.total} value={progress.done} />

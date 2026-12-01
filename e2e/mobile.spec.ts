@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addFiles, decodeInPage, downloadBytes, parseBmp, quadrants, waitPreview, waitReady } from './helpers.ts';
+import { addFiles, decodeInPage, downloadBytes, parseBmp, quadrants, receivesPointerAtCenter, waitPreview, waitReady } from './helpers.ts';
 
 test('phone: add, pick a device by search, download', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('inkdoze.locale', 'en'));
@@ -38,4 +38,70 @@ test('keyboard: reach the device list, choose a model and download', async ({ pa
   await page.getByTestId('download-one').focus();
   const [file] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
   expect(file.suggestedFilename()).toBe('kb.png');
+});
+
+test('phone: opens secondary tools from the sticky header', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('inkdoze.locale', 'en'));
+  await page.goto('./');
+  await addFiles(page, [{ name: 'phone.png', mimeType: 'image/png', buffer: quadrants() }]);
+  await waitPreview(page, '480 × 800');
+
+  const menu = page.getByTestId('app-menu');
+  const panel = page.getByTestId('app-menu-panel');
+  const manual = page.getByTestId('manual-settings');
+  await expect(manual).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Processing profiles' })).toBeHidden();
+  await page.getByTestId('download-one').scrollIntoViewIfNeeded();
+  await expect(menu).toBeInViewport();
+
+  await menu.tap();
+  await expect(panel).toBeVisible();
+  await page.getByRole('heading', { name: 'InkDoze' }).tap();
+  await expect(panel).toBeHidden();
+  await menu.tap();
+  await panel.getByRole('button', { name: 'Device filters', exact: true }).tap();
+  const filters = page.getByRole('dialog', { name: 'Device filters', exact: true });
+  await filters.getByRole('checkbox', { name: 'Kindle', exact: true }).check();
+  await filters.getByRole('button', { name: 'Close', exact: true }).tap();
+  await expect(filters).toBeHidden();
+  await expect(menu).toBeFocused();
+  await expect(page.locator('[data-device]:not([data-device^="kindle-"])')).toHaveCount(0);
+
+  await menu.press('Enter');
+  await page.keyboard.press('Tab');
+  const advanced = panel.getByRole('button', { name: 'Manual settings', exact: true });
+  await expect(advanced).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(manual).toBeFocused();
+  await expect(page.getByTestId('preview-canvas')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(manual).toBeHidden();
+  await expect(menu).toBeFocused();
+});
+
+test('short phone: a ready EPUB leaves keyboard focus visible in the workspace', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => {
+    localStorage.setItem('inkdoze.locale', 'en');
+    localStorage.setItem('inkdoze.device', 'kindle-paperwhite-6');
+  });
+  await page.goto('./');
+  await addFiles(page, [{
+    name: 'readers-night-image-with-a-long-filename-to-check-that-the-controls-remain-usable.png',
+    mimeType: 'image/png',
+    buffer: quadrants(),
+  }]);
+  await waitReady(page, 1);
+  await expect(page.getByTestId('download-epub')).toBeEnabled();
+
+  await page.getByTestId('app-menu').focus();
+  await page.keyboard.press('Tab');
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeFocused();
+  await expect.poll(() => receivesPointerAtCenter(search)).toBe(true);
+
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+  const crop = page.getByRole('button', { name: 'Crop', exact: true });
+  await expect(crop).toBeFocused();
+  await expect.poll(() => receivesPointerAtCenter(crop)).toBe(true);
 });
