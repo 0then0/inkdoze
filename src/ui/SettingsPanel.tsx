@@ -1,33 +1,15 @@
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Device, InstallMethod, OutputFormat } from '../catalog/types.ts';
-import { CROSSPOINT_OVERLAY_METHOD } from '../catalog/install.ts';
+import { CROSSPOINT_OVERLAY_METHOD, CROSSPOINT_SLEEP_METHOD } from '../catalog/install.ts';
 import { FORMATS, resolveFormat, selectableFormats } from '../formats/registry.ts';
 import { useI18n } from '../i18n/index.ts';
 import type { TextKey } from '../i18n/keys.ts';
 import { LIMITS } from '../io/limits.ts';
 import { clampDimension } from '../pipeline/job.ts';
 import type { ColorChoice, ColorMode, Dither, FitMode, Levels, OutputSettings, TargetMode } from '../pipeline/types.ts';
-import { useLayoutEffect, useState } from 'preact/hooks';
 import { Icon } from './Icon.tsx';
-import { ProfilesPanel } from './ProfilesPanel.tsx';
-import type { Action, ImageItem, Scope } from './state.ts';
-
-const MANUAL_KEY = 'inkdoze.manualSettings';
-
-function readManualOpen(): boolean {
-  try {
-    return localStorage.getItem(MANUAL_KEY) === 'open';
-  } catch {
-    return false;
-  }
-}
-
-function writeManualOpen(open: boolean): void {
-  try {
-    localStorage.setItem(MANUAL_KEY, open ? 'open' : 'closed');
-  } catch {
-    // Storage can be unavailable; the panel then starts collapsed.
-  }
-}
+import type { Action, ImageItem, OutputMode, Scope } from './state.ts';
 
 /**
  * Number input that keeps the typed draft locally and commits on change/blur, so
@@ -59,13 +41,13 @@ function DimensionInput({ label, value, testId, onCommit }: { label: string; val
 
 interface Props {
   settings: OutputSettings;
-  batch: OutputSettings;
   scope: Scope;
   selected: ImageItem | undefined;
   device: Device | undefined;
   method: InstallMethod | undefined;
-  overlayAvailable: boolean;
-  overlay: boolean;
+  outputMode: OutputMode;
+  previewControls: ComponentChildren;
+  onClose: () => void;
   dispatch: (a: Action) => void;
 }
 
@@ -98,8 +80,11 @@ function Radios<T extends string | number>(props: {
   );
 }
 
-export function SettingsPanel({ settings: s, batch, scope, selected, device, method, overlayAvailable, overlay, dispatch }: Props) {
+export function SettingsPanel({ settings: s, scope, selected, device, method, outputMode, previewControls, onClose, dispatch }: Props) {
   const { t } = useI18n();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const overlay = outputMode === CROSSPOINT_OVERLAY_METHOD;
+  const sleep = outputMode === CROSSPOINT_SLEEP_METHOD;
   const set = (patch: Partial<OutputSettings>) => dispatch({ type: 'setSettings', patch });
   const format: OutputFormat = resolveFormat(s.format, method);
   const info = FORMATS[format];
@@ -109,62 +94,31 @@ export function SettingsPanel({ settings: s, batch, scope, selected, device, met
   const levelsCapped = colorMode === 'grayscale' ? s.levels > info.maxLevels : false;
   const effectiveLevels = Math.min(s.levels, info.maxLevels);
   const ditherActive = colorMode === 'grayscale' && effectiveLevels < 256;
-  const [manualOpen, setManualOpen] = useState(readManualOpen);
   const formats = selectableFormats(method);
   const unconfirmed = method && method.formats.length > 0 && !method.formats.includes(format);
   const oneDisabled = !selected;
   const fitHelp: TextKey = overlay && s.fit !== 'stretch' ? `overlay.fitHelp.${s.fit}` : `settings.fitHelp.${s.fit}`;
-  const outputMode = overlay ? CROSSPOINT_OVERLAY_METHOD : 'standard';
+
+  useLayoutEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    heading.current?.focus();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
 
   return (
-    <section class="panel settings-panel" aria-labelledby="settings-title">
+    <section class="panel settings-panel" aria-labelledby="manual-title" onKeyDown={(event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      onClose();
+    }}>
       <div class="panel-head">
-        <h2 id="settings-title">{t('settings.title')}</h2>
+        <h2 id="manual-title" ref={heading} tabIndex={-1} data-testid="manual-settings">{t('settings.manual')}</h2>
+        <button type="button" class="icon-button" aria-label={t('app.close')} onClick={onClose}>
+          <Icon name="close" />
+        </button>
       </div>
-
-      {overlayAvailable && (
-        <div class="field">
-          <label class="field-label" for="output-mode">{t('overlay.mode')}</label>
-          <select
-            id="output-mode"
-            data-testid="output-mode"
-            aria-describedby="output-mode-hint"
-            value={outputMode}
-            onChange={(e) => dispatch({ type: 'setOutputMode', mode: e.currentTarget.value === CROSSPOINT_OVERLAY_METHOD ? CROSSPOINT_OVERLAY_METHOD : 'standard' })}
-          >
-            <option value="standard">{t('overlay.standard')}</option>
-            <option value={CROSSPOINT_OVERLAY_METHOD}>{t('method.crosspoint-overlay')}</option>
-          </select>
-          <p id="output-mode-hint" class="hint">{t(overlay ? 'overlay.backgroundHint' : 'overlay.standardHint')}</p>
-        </div>
-      )}
-      <ProfilesPanel
-        deviceId={device?.id ?? null}
-        outputMode={outputMode}
-        batch={batch}
-        onApply={(profile) => dispatch({ type: 'applyProfile', profile })}
-      />
-      {!overlay && (
-        <label class="auto-card">
-          <input type="checkbox" checked={s.autoTone} data-testid="auto-tone" onChange={(e) => set({ autoTone: e.currentTarget.checked })} />
-          <span>
-            <strong>{t('settings.auto')}</strong>
-            <span class="hint">{t('settings.autoHint')}</span>
-          </span>
-        </label>
-      )}
-
-      <details
-        class="manual"
-        open={manualOpen}
-        onToggle={(e) => {
-          const open = (e.currentTarget as HTMLDetailsElement).open;
-          setManualOpen(open);
-          writeManualOpen(open);
-        }}
-      >
-        <summary data-testid="manual-settings">{t('settings.manual')}</summary>
-        <div class="manual-body">
       <div class={`scope scope-${scope}`}>
         <Radios
           name="scope"
@@ -189,7 +143,7 @@ export function SettingsPanel({ settings: s, batch, scope, selected, device, met
         )}
       </div>
 
-      {!overlay && <>
+      {!overlay && !sleep && <>
       <Radios<TargetMode>
         name="target"
         legend={t('settings.size')}
@@ -229,6 +183,8 @@ export function SettingsPanel({ settings: s, batch, scope, selected, device, met
         {t(fitHelp)}
       </p>
 
+      {previewControls}
+
       {!overlay && <>
       <div class="field">
         <span class="field-label" id="bg-label">
@@ -247,6 +203,14 @@ export function SettingsPanel({ settings: s, batch, scope, selected, device, met
       </div>
 
       <h3 class="section-title">{t('settings.tone')}</h3>
+      <label class="auto-card">
+        <input type="checkbox" checked={s.autoTone} data-testid="auto-tone" onChange={(e) => set({ autoTone: e.currentTarget.checked })} />
+        <span>
+          <strong>{t('settings.auto')}</strong>
+          <span class="hint">{t('settings.autoHint')}</span>
+        </span>
+      </label>
+      {!sleep && <>
       <Radios<ColorChoice>
         name="color-mode"
         legend={t('settings.colorMode')}
@@ -264,6 +228,7 @@ export function SettingsPanel({ settings: s, batch, scope, selected, device, met
       ) : (
         s.colorMode === 'auto' && <p class="hint">{t('settings.colorAutoHint', { mode: t(autoColor === 'color' ? 'settings.color' : 'settings.grayscale') })}</p>
       )}
+      </>}
 
       {(['brightness', 'contrast'] as const).map((key) => (
         <div class="slider" key={key}>
@@ -280,7 +245,7 @@ export function SettingsPanel({ settings: s, batch, scope, selected, device, met
 
       {colorMode === 'grayscale' && (
         <>
-          <Radios<Levels>
+          {!sleep && <Radios<Levels>
             name="levels"
             legend={t('settings.levels')}
             value={s.levels}
@@ -291,7 +256,7 @@ export function SettingsPanel({ settings: s, batch, scope, selected, device, met
               [2, t('settings.levels2')],
             ]}
             onChange={(v) => set({ levels: v })}
-          />
+          />}
           {levelsCapped && <p class="hint">{t('settings.levelsCapped', { levels: info.maxLevels })}</p>}
           <Radios<Dither>
             name="dither"
@@ -309,7 +274,7 @@ export function SettingsPanel({ settings: s, batch, scope, selected, device, met
         </>
       )}
 
-      <div class="field">
+      {!sleep && <div class="field">
         <label class="field-label" for="format">
           {t('settings.format')}
         </label>
@@ -326,7 +291,7 @@ export function SettingsPanel({ settings: s, batch, scope, selected, device, met
             <Icon name="warn" size={14} /> {t('settings.formatUnconfirmed', { format: t(`format.${format}`), method: t(`method.${method.id}` as TextKey) })}
           </p>
         )}
-      </div>
+      </div>}
       {format === 'jpeg' && (
         <div class="slider">
           <label for="jpeg-quality">{t('settings.quality')}</label>
@@ -335,8 +300,6 @@ export function SettingsPanel({ settings: s, batch, scope, selected, device, met
         </div>
       )}
       </>}
-        </div>
-      </details>
     </section>
   );
 }

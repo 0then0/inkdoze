@@ -5,19 +5,19 @@ InkDoze prepares images for the screen of your e-reader. Add your images, select
 ## Prepare and download images
 
 1. Drop PNG, JPEG, WebP or supported HEIC files onto the page, or select **Add images**.
-2. Search for your e-reader by model, generation or resolution. If you know the dimensions and want to enter them yourself, select **Custom size** and set the width and height in **Manual settings**.
+2. Search for your e-reader by model, generation or resolution. Open **Menu › Device filters** to narrow the list by brand or screen type. Select **Custom size** to enter the width and height in **Manual settings**.
 3. Check the preview and the line above the download buttons for the output size, format and colour mode. Use **Download image** for the selected image or the ZIP option for the batch.
-4. Follow **How to install** for your model. Support for a custom image depends on the device and firmware. The catalog also includes devices with a confirmed screen size and no documented installation method. [Device catalog](device-catalog.md)
+4. Open **How to install** next to the download buttons for your model and firmware. The catalog also includes devices with a confirmed screen size and no documented installation method. [Device catalog](device-catalog.md)
 
 Standard output defaults to the reader's screen dimensions, **Fill** framing and the recommended file format. **Automatic e-ink adjustment** adjusts contrast and midtones for each image. The output format can constrain colour mode and gray levels.
 
-Use the controls below the preview to crop, rotate, zoom or position an image. In **Manual settings**, choose **All images** for batch defaults or **This image only** for overrides. **Use batch settings** clears the selected image's overrides for the current output mode. You can rename each output in **Images**. [Image processing and file limits](image-processing.md)
+Crop and rotate an image below its preview. Open **Menu › Manual settings** to adjust framing, tone, format, zoom, position or e-ink simulation. Choose **All images** for batch defaults or **This image only** for individual processing settings. **Use batch settings** clears the selected image's overrides for the current output mode. You can rename each output in **Images**. [Image processing and file limits](image-processing.md)
 
 ## Reuse batch settings
 
-In **Processing profiles**, select **Save batch settings as a profile** and enter a name. The list shows saved profiles for the selected reader or **Custom size** and the current output mode. Select a profile and choose **Apply profile** to update the batch defaults. The same list lets you rename or delete the selected profile.
+Open **Menu › Processing profiles**, select **Save batch settings as a profile** and enter a name. The list shows saved profiles for the selected reader or **Custom size** and the current output mode. Select a profile and choose **Apply profile** to update the batch defaults. The same list lets you rename or delete the selected profile.
 
-Standard profiles store output size, framing, background, colour, tone, gray levels, dithering, format and JPEG quality. CrossPoint sleep overlay profiles store the framing choice. Individual image settings take priority when rendering previews and downloads.
+Standard profiles store output size, framing, background, colour, tone, gray levels, dithering, format and JPEG quality. The CrossPoint full-screen mode shares standard profiles for the selected reader and applies their framing, background, tone and dithering. Saving a profile in that mode records the screen-sized 2-bit BMP settings. CrossPoint sleep overlay profiles store the framing choice. Individual image settings take priority when rendering previews and downloads.
 
 ### Transfer a profile
 
@@ -31,7 +31,7 @@ The browser stores profiles in site data independently of the offline app cache.
 
 ## Open InkDoze offline
 
-1. While online, open InkDoze at `/inkdoze/`. Select **Offline** next to the language picker, then **Prepare for offline use**.
+1. While online, open InkDoze at `/inkdoze/`. Open **Menu › Offline** and select **Prepare for offline use**.
 2. Wait for **Ready to open offline**. You can close the tab and reopen the same address without a connection, using the same browser profile.
 
 The prepared app can add and export images, including the first HEIC photo, and can import or export processing profiles. Add your image files again after reopening. The offline cache holds the app files, while saved profiles and preferences use browser site storage.
@@ -48,6 +48,14 @@ To update a prepared copy, go online and choose **Check for offline updates**. W
 
 The sleep screen follows the most recently opened book. Display Cover availability depends on the model, firmware, region and ad settings. The automated tests check the generated book structure and cover image. [EPUB format details](image-processing.md#kindle-cover-epub)
 
+## CrossPoint full-screen sleep image
+
+1. Select **Xteink X3** or **Xteink X4** and choose **CrossPoint full-screen sleep image**. Check the preview and adjust the framing, tone or dithering as needed.
+2. Choose **Download sleep.bmp** and copy the file to the root of the SD card. For a batch, choose **Download sleep ZIP** and extract it to the root so the BMPs are directly inside `.sleep/`.
+3. On CrossPoint 2.0.0, open **Settings › Display › Sleep Screen** and select **Custom**. Set **Sleep Screen Cover Filter** to **None** to display all four shades.
+
+The batch ZIP uses portable ASCII file names and resolves conflicts without regard to case. CrossPoint chooses a random image on each sleep when using the folder. A root-level `sleep.bmp` takes priority over `.sleep/`. Move the root file elsewhere to use the images in the folder. [CrossPoint 2.0.0 custom image guide](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/USER_GUIDE.md#custom-images)
+
 ## CrossPoint sleep overlay
 
 1. Add your images, select your e-reader and choose **CrossPoint sleep overlay**. The preview shows the placement over a sample reading page. Each PNG contains the overlay at the reader's screen size and keeps transparent areas.
@@ -55,8 +63,6 @@ The sleep screen follows the most recently opened book. Display Cover availabili
 3. On CrossPoint 2.0.0, open **Settings › Display › Sleep Screen**. Select **Transparent** to show the overlay over the current screen or **Cover + Transparent** to use the last book cover.
 
 CrossPoint picks a random image from the folder on each sleep. If you use the folder, move any root-level `sleep-overlay.bmp` and `sleep-overlay.png` elsewhere. The root BMP takes priority, followed by the root PNG, then the folder. [CrossPoint 2.0.0 overlay guide](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/USER_GUIDE.md#transparent-overlay-images)
-
-For a full-screen custom image, use standard output and follow the CrossPoint instructions under **How to install**. Those steps use `sleep.bmp` or `.sleep/`. [CrossPoint 2.0.0 custom image guide](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/USER_GUIDE.md#custom-images)
 
 ## Browser support and privacy
 

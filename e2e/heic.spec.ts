@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
-import { addFiles, decodeInPage, downloadBytes, encodeInPage, expectColor, makePng, previewAt, quadrants, readZip, waitPreview, waitReady, type Rgba } from './helpers.ts';
+import { addFiles, decodeInPage, downloadBytes, encodeInPage, expectColor, makePng, openManual, previewAt, quadrants, readZip, waitPreview, waitReady, type Rgba } from './helpers.ts';
 
 // Fixtures written by scripts/make-heic-fixtures.swift with Apple's ImageIO. Display
 // layout: red, green / blue, yellow quadrants and a black "F" in the middle.
@@ -95,7 +95,6 @@ function damagedData(): Buffer {
 async function open(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('inkdoze.locale', 'en');
-    localStorage.setItem('inkdoze.manualSettings', 'open');
   });
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'InkDoze' })).toBeVisible();
@@ -123,6 +122,7 @@ for (const { name, buffer, width, height, reference, tolerance, allowsWasmFallba
     await expect(item).toHaveAttribute('data-decoder', allowsWasmFallback && decoder === 'native' ? /^(?:native|wasm)$/ : decoder);
     await expect(item).toContainText(`${width} × ${height}`);
 
+    await openManual(page);
     await page.locator('input[name="target"][value="original"]').check({ force: true });
     await page.getByTestId('auto-tone').uncheck();
     await page.getByRole('radio', { name: 'Colour', exact: true }).last().check({ force: true });
@@ -162,6 +162,7 @@ test('iPhone-layout portrait HEIC: upright in the list, preview and sleep screen
   expect(thumb[0]).toBeLessThan(thumb[1]!);
 
   // Colour PNG for the default 480×800 screen. Fill scales 3024×4032 to 600×800 and keeps x 60..540.
+  await openManual(page);
   await page.getByTestId('auto-tone').uncheck();
   await page.getByRole('radio', { name: 'Colour', exact: true }).last().check({ force: true });
   await page.getByTestId('format').selectOption('png');

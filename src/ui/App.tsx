@@ -1,29 +1,31 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { deviceMethods, getDevice } from '../catalog/index.ts';
-import { CROSSPOINT_OVERLAY_METHOD } from '../catalog/install.ts';
-import type { InstallMethod } from '../catalog/types.ts';
+import { CROSSPOINT_OVERLAY_METHOD, CROSSPOINT_SLEEP_METHOD } from '../catalog/install.ts';
 import { EPUB_MIME, createCoverEpub, epubImageFormat } from '../formats/epub.ts';
 import { FORMATS, resolveFormat } from '../formats/registry.ts';
 import { createZip } from '../formats/zip.ts';
-import { I18nContext, LOCALES, LOCALE_NAMES, createTranslator, matchLocale, type Locale } from '../i18n/index.ts';
+import { I18nContext, LOCALES, createTranslator, matchLocale, type Locale } from '../i18n/index.ts';
 import { LIMITS } from '../io/limits.ts';
-import { overlayZipNames, sanitizeBaseName, stripExtension, uniqueNames } from '../io/names.ts';
+import { overlayZipNames, sanitizeBaseName, sleepZipNames, stripExtension, uniqueNames } from '../io/names.ts';
 import { AbortedError, TaskQueue, isAbort } from '../io/queue.ts';
 import { isOfflinePage } from '../offline/client.ts';
 import { rotatedSize } from '../pipeline/geometry.ts';
 import { buildJob } from '../pipeline/job.ts';
 import { DEFAULT_ADJUST, type Adjustments, type NormRect, type RenderJob } from '../pipeline/types.ts';
 import { RenderClient, WorkerError } from '../worker/client.ts';
+import { AppHeader, TOOL_LABELS, type AppTool } from './AppHeader.tsx';
 import { CropDialog } from './CropDialog.tsx';
-import { DevicePanel } from './DevicePanel.tsx';
+import { DeviceFilters, DevicePanel } from './DevicePanel.tsx';
 import { DownloadPanel, type Progress } from './DownloadPanel.tsx';
 import { FilesPanel } from './FilesPanel.tsx';
-import { Logo } from './Icon.tsx';
 import { InstallGuide } from './InstallGuide.tsx';
 import { OfflineControl } from './OfflineControl.tsx';
-import { PreviewStage, type PreviewFrame, type StageFrame } from './PreviewStage.tsx';
+import { PreviewControls, PreviewStage, type PreviewFrame, type StageFrame } from './PreviewStage.tsx';
+import { profileMode } from './profiles.ts';
+import { ProfilesPanel } from './ProfilesPanel.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
-import { effectiveSettings, initialState, reducer, type AppState, type ImageItem } from './state.ts';
+import { CROSSPOINT_OUTPUT_MODES, effectiveSettings, initialState, reducer, type AppState, type ImageItem } from './state.ts';
+import { ToolDialog } from './ToolDialog.tsx';
 import { saveBlob } from './save.ts';
 
 const LOCALE_KEY = 'inkdoze.locale';
@@ -78,6 +80,9 @@ function errorFor(e: unknown): ImageItem['error'] {
 
 export function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
+  const [dialog, setDialog] = useState<Exclude<AppTool, 'manual'> | null>(null);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [simulate, setSimulate] = useState(false);
   const tr = useMemo(() => createTranslator(locale), [locale]);
   const { t, tp } = tr;
   const [state, dispatch] = useReducer(reducer, undefined, initState);
@@ -95,7 +100,7 @@ export function App() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const exportAbort = useRef<AbortController | null>(null);
-  const overlayBatchSources = useRef(new Map<string, boolean>());
+  const batchSources = useRef(new Map<string, boolean>());
   const [dragging, setDragging] = useState(false);
   const [cropOpen, setCropOpen] = useState(false);
   const [cropFrame, setCropFrame] = useState<PreviewFrame | null>(null);
@@ -103,9 +108,12 @@ export function App() {
 
   const device = state.deviceId ? getDevice(state.deviceId) : undefined;
   const methods = device ? deviceMethods(device) : [];
-  const overlayMethod = methods.find((m) => m.id === CROSSPOINT_OVERLAY_METHOD);
-  const overlay = !!overlayMethod && state.outputMode === CROSSPOINT_OVERLAY_METHOD;
-  const method: InstallMethod | undefined = overlay ? overlayMethod : methods.find((m) => m.id === state.methodId) ?? methods[0];
+  const { outputMode } = state;
+  const overlay = outputMode === CROSSPOINT_OVERLAY_METHOD;
+  const sleep = outputMode === CROSSPOINT_SLEEP_METHOD;
+  const sdCardExport = outputMode !== 'standard';
+  const method = methods.find((m) => m.id === (sdCardExport ? outputMode : state.methodId)) ?? methods[0];
+  const availableModes = CROSSPOINT_OUTPUT_MODES.filter((id) => device?.install.includes(id));
   const selected = state.images.find((i) => i.id === state.selectedId);
   const selectedIndex = state.images.findIndex((i) => i.id === state.selectedId);
   const settings = effectiveSettings(state, state.scope === 'one' ? selected : undefined);
@@ -200,7 +208,7 @@ export function App() {
   const releaseImage = useCallback(
     (id: string) => {
       // Keep the batch's worker source alive if its image is removed from the list.
-      if (overlayBatchSources.current.has(id)) overlayBatchSources.current.set(id, true);
+      if (batchSources.current.has(id)) batchSources.current.set(id, true);
       else client?.release(id);
     },
     [client],
@@ -360,7 +368,7 @@ export function App() {
   };
 
   // ---------------------------------------------------------------- export
-  const outputName = (item: ImageItem) => `${sanitizeBaseName(overlay ? (method?.fileName ?? 'sleep-overlay') : item.name)}.${extensionFor(item)}`;
+  const outputName = (item: ImageItem) => `${sanitizeBaseName(sdCardExport ? (method?.fileName ?? item.name) : item.name)}.${extensionFor(item)}`;
 
   const downloadOne = async () => {
     const item = selected;
@@ -434,8 +442,12 @@ export function App() {
     if (!client || exportAbort.current) return;
     const items = stateRef.current.images.filter((i) => i.status === 'ready');
     if (!items.length) return setMessage(t('download.nothing'));
-    const names = overlay ? overlayZipNames(items.map((item) => item.file.name)) : uniqueNames(items.map(outputName));
-    const zipName = `inkdoze-${device?.id ?? 'custom'}${overlay ? '-overlays' : ''}.zip`;
+    const names = sleep
+      ? sleepZipNames(items.map((item) => item.name))
+      : overlay
+        ? overlayZipNames(items.map((item) => item.file.name))
+        : uniqueNames(items.map(outputName));
+    const zipName = `inkdoze-${device?.id ?? 'custom'}${sleep ? '-sleep' : overlay ? '-overlays' : ''}.zip`;
     const jobs = items.map((item, i) => ({
       id: item.id,
       name: names[i]!,
@@ -445,8 +457,8 @@ export function App() {
     }));
 
     const ctrl = new AbortController();
-    const sources = overlayBatchSources.current;
-    if (overlay) for (const { id } of jobs) sources.set(id, false);
+    const sources = batchSources.current;
+    if (sdCardExport) for (const { id } of jobs) sources.set(id, false);
     exportAbort.current = ctrl;
     setMessage(null);
     let done = 0;
@@ -471,7 +483,7 @@ export function App() {
       if (ctrl.signal.aborted) throw new AbortedError();
       const entries = results.filter((r) => r !== null);
       if (!entries.length) {
-        setMessage(overlay ? tp('download.failed', jobs.length) : t('download.nothing'));
+        setMessage(sdCardExport ? tp('download.failed', jobs.length) : t('download.nothing'));
         return;
       }
       const zip = createZip(entries);
@@ -491,6 +503,10 @@ export function App() {
   };
 
   const cancelExport = () => exportAbort.current?.abort();
+
+  const previewMatchesMode = frame && (overlay
+    ? 'url' in frame && frame.imageId === selected?.id
+    : 'bitmap' in frame && (!sleep || frame.key === previewKey));
 
   // What the download will contain, so the defaults can be trusted without opening the settings.
   const summary = (() => {
@@ -514,6 +530,17 @@ export function App() {
 
   const setAdjust = (patch: Partial<Adjustments>) => selected && dispatch({ type: 'setAdjust', id: selected.id, patch });
 
+  const openTool = (tool: AppTool) => {
+    if (tool !== 'manual') {
+      setDialog(tool);
+      return;
+    }
+    if (manualOpen) document.getElementById('manual-title')?.focus();
+    else setManualOpen(true);
+  };
+  const closeTool = () => setDialog(null);
+  const hasOffline = isOfflinePage();
+
   const cropAspect = (() => {
     if (!selected || selected.status !== 'ready') return 1;
     const job = jobFor(selected);
@@ -535,60 +562,35 @@ export function App() {
       <a class="skip-link" href="#preview">
         {t('app.skip')}
       </a>
-      <header class="topbar">
-        <div class="brand">
-          <Logo />
-          <div>
-            <h1>InkDoze</h1>
-            <p class="tagline">{t('app.tagline')}</p>
-          </div>
-        </div>
-        <p class="topbar-privacy small">{t('app.offline')}</p>
-        <div class="topbar-actions">
-          {isOfflinePage() && <OfflineControl />}
-          <label class="lang">
-            <span class="sr-only">{t('app.language')}</span>
-            <select value={locale} data-testid="locale" aria-label={t('app.language')} onChange={(e) => setLocale(e.currentTarget.value as Locale)}>
-              {LOCALES.map((l) => (
-                <option key={l} value={l} lang={l}>
-                  {LOCALE_NAMES[l]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </header>
+      <AppHeader locale={locale} hasOffline={hasOffline} hasInstallGuide={!!device} onLocale={setLocale} onTool={openTool} />
 
       <main class="layout">
         <div class="col col-device">
-          <DevicePanel state={state} device={device} dispatch={dispatch} />
-          <InstallGuide
-            device={device}
-            method={method}
-            onMethod={(id) => dispatch({ type: 'selectMethod', id })}
-            onUseName={selected && !overlay ? (name) => dispatch({ type: 'updateImage', id: selected.id, patch: { name } }) : undefined}
-          />
+          <DevicePanel state={state} device={device} dispatch={dispatch} onCustom={() => {
+            dispatch({ type: 'selectDevice', id: null });
+            openTool('manual');
+          }} />
         </div>
         <div class="col col-work">
           <PreviewStage
             item={selected}
             index={selectedIndex}
             total={state.images.length}
-            frame={frame && (overlay ? 'url' in frame && frame.imageId === selected?.id : 'bitmap' in frame) ? frame : null}
+            frame={previewMatchesMode ? frame : null}
             overlay={overlay}
+            simulate={simulate}
             busy={previewBusy}
             error={previewError ?? (selected?.error ? t(selected.error.key, selected.error.params) : null)}
             onAdjust={setAdjust}
             onResetAdjust={() => selected && dispatch({ type: 'resetAdjust', id: selected.id })}
             onCrop={openCrop}
             onStep={step}
-            onAdd={addFiles}
           />
           <FilesPanel
             images={state.images}
             selectedId={state.selectedId}
             extension={extensionFor}
-            overlay={overlay}
+            outputMode={outputMode}
             dispatch={dispatch}
             onAdd={addFiles}
             onRemove={removeImage}
@@ -597,7 +599,12 @@ export function App() {
           />
         </div>
         <div class="col col-output">
-          <SettingsPanel settings={settings} batch={state.batch} scope={state.scope} selected={selected} device={device} method={method} overlayAvailable={!!overlayMethod} overlay={overlay} dispatch={dispatch} />
+          {manualOpen && (
+            <SettingsPanel settings={settings} scope={state.scope} selected={selected} device={device} method={method}
+              outputMode={outputMode} dispatch={dispatch} onClose={() => setManualOpen(false)}
+              previewControls={<PreviewControls item={selected} overlay={overlay} simulate={simulate} onAdjust={setAdjust} onSimulate={setSimulate} />}
+            />
+          )}
           <DownloadPanel
             selected={selected}
             fileName={selected ? outputName(selected) : null}
@@ -606,8 +613,11 @@ export function App() {
             progress={progress}
             message={message}
             epub={method?.coverEpub === true}
-            overlay={overlay}
-            waitingForPreview={overlay && frame?.key !== previewKey}
+            outputMode={outputMode}
+            availableModes={availableModes}
+            waitingForPreview={sdCardExport && frame?.key !== previewKey}
+            onMode={(mode) => dispatch({ type: 'setOutputMode', mode })}
+            onInstall={device ? () => openTool('install') : undefined}
             onOne={downloadOne}
             onEpub={downloadEpub}
             onAll={downloadAll}
@@ -615,6 +625,25 @@ export function App() {
           />
         </div>
       </main>
+
+      <ToolDialog title={t(TOOL_LABELS.profiles)} open={dialog === 'profiles'} onClose={closeTool}>
+        <ProfilesPanel deviceId={state.deviceId} outputMode={profileMode(outputMode)} batch={effectiveSettings(state, undefined)}
+          onApply={(profile) => dispatch({ type: 'applyProfile', profile })} />
+      </ToolDialog>
+      <ToolDialog title={t(TOOL_LABELS.filters)} open={dialog === 'filters'} onClose={closeTool}>
+        <DeviceFilters state={state} dispatch={dispatch} />
+      </ToolDialog>
+      {device && (
+        <ToolDialog title={t(TOOL_LABELS.install)} open={dialog === 'install'} onClose={closeTool}>
+          <InstallGuide device={device} method={method} onMethod={(id) => dispatch({ type: 'selectMethod', id })}
+            onUseName={selected && !sdCardExport ? (name) => dispatch({ type: 'updateImage', id: selected.id, patch: { name } }) : undefined} />
+        </ToolDialog>
+      )}
+      {hasOffline && (
+        <ToolDialog title={t(TOOL_LABELS.offline)} open={dialog === 'offline'} onClose={closeTool}>
+          <OfflineControl />
+        </ToolDialog>
+      )}
 
       {dragging && (
         <div class="drop-overlay" aria-hidden="true">

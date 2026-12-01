@@ -18,7 +18,9 @@ Standard output writes PNG, JPEG or uncompressed BMP (24, 8, 4, 2 or 1 bit). It 
 
 ### CrossPoint
 
-For custom sleep images, CrossPoint 2.0.0 reads uncompressed BMP with dimensions up to 2048 × 3072. InkDoze recommends 24-bit BMP for this mode. The 2-bit option stores four gray levels. PXC is the format of CrossPoint's internal pixel cache. [CrossPoint BMP reader](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/lib/GfxRenderer/Bitmap.cpp) · [CrossPoint sleep implementation](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/src/activities/boot_sleep/SleepActivity.cpp)
+For custom sleep images, CrossPoint 2.0.0 reads uncompressed BMP with dimensions up to 2048 × 3072. Standard output with the CrossPoint install method selects 24-bit BMP by default. PXC is the format of CrossPoint's internal pixel cache. [CrossPoint BMP reader](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/lib/GfxRenderer/Bitmap.cpp)
+
+In **CrossPoint full-screen sleep image** mode, InkDoze writes uncompressed 2-bit BMP at 528 × 792 on Xteink X3 and 480 × 800 on Xteink X4. The preview and BMP use the same framing, tone and dithering with gray values 0, 85, 170 and 255. CrossPoint 2.0.0 skips conversion for these screen-sized files. [Full-screen installation](user-guide.md#crosspoint-full-screen-sleep-image) · [CrossPoint sleep implementation](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/src/activities/boot_sleep/SleepActivity.cpp#L756-L840)
 
 In **CrossPoint sleep overlay** mode, InkDoze writes transparent PNG at the reader's native dimensions. The image keeps its alpha channel and bypasses tone and palette adjustment. The firmware skips alpha values below 8 and uses a 4 × 4 ordered pattern for partial transparency. Transparent pixels leave the screen content visible and opaque white pixels cover it. [Overlay instructions](user-guide.md#crosspoint-sleep-overlay) · [CrossPoint PNG renderer](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/lib/Epub/Epub/converters/PngToFramebufferConverter.cpp#L280-L298)
 

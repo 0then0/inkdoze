@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createTranslator } from '../src/i18n/index.ts';
-import { addFiles, downloadBytes, quadrants, waitPreview, waitReady } from './helpers.ts';
+import { addFiles, downloadBytes, openManual, openTool, quadrants, receivesPointerAtCenter, waitPreview, waitReady } from './helpers.ts';
 
 const LOCALES = ['en', 'ru', 'es', 'de', 'fr', 'ja', 'pt-BR'] as const;
 const VIEWPORTS = [
@@ -47,8 +47,8 @@ async function layoutProblems(page: Page): Promise<string[]> {
       '.hint',
       '.steps li',
       '.limits li',
-      '.topbar-privacy',
-      '.offline-toggle',
+      '.app-menu-toggle',
+      '.app-menu-panel',
       '.offline-panel',
       '.tagline',
     ].join(',');
@@ -78,19 +78,26 @@ for (const vp of VIEWPORTS) {
       test(`${locale}: text fits and nothing overflows`, async ({ page }, info) => {
         await page.addInitScript((l) => {
           localStorage.setItem('inkdoze.locale', l);
-          localStorage.setItem('inkdoze.manualSettings', 'open');
         }, locale);
         await page.goto('./');
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        const { t } = createTranslator(locale);
 
         // Empty state.
+        await expect(page.getByRole('button', { name: t('files.add'), exact: true })).toHaveCount(1);
+        await expect(page.getByTestId('manual-settings')).toBeHidden();
+        await expect(page.getByTestId('locale')).toBeHidden();
         expect(await layoutProblems(page), 'empty state').toEqual([]);
 
-        await page.locator('.offline-toggle').click();
+        await page.getByTestId('app-menu').click();
+        await expect(page.getByTestId('app-menu-panel')).toBeVisible();
+        expect(await layoutProblems(page), 'header menu').toEqual([]);
+        await openTool(page, 'offline');
         await expect(page.locator('.offline-panel')).toBeVisible();
-        expect(await layoutProblems(page), 'offline menu').toEqual([]);
+        expect(await layoutProblems(page), 'offline dialog').toEqual([]);
         await page.keyboard.press('Escape');
         await expect(page.locator('.offline-panel')).toBeHidden();
+        await expect(page.getByTestId('app-menu')).toBeFocused();
 
         // With images, a device that has several install methods, and per-file scope.
         await addFiles(page, [
@@ -99,6 +106,16 @@ for (const vp of VIEWPORTS) {
         ]);
         await waitReady(page, 2);
         await waitPreview(page, '480 × 800');
+        const outputMode = page.getByTestId('output-mode');
+        await outputMode.selectOption('crosspoint-sleep');
+        await expect(page.getByTestId('download-all')).toBeEnabled();
+        expect(await layoutProblems(page), 'CrossPoint full-screen export').toEqual([]);
+        await page.getByTestId('open-install').click();
+        await expect(page.getByRole('dialog', { name: t('install.title') })).toBeVisible();
+        expect(await layoutProblems(page), 'installation dialog').toEqual([]);
+        await page.keyboard.press('Escape');
+        await outputMode.selectOption('standard');
+        await openManual(page);
         for (const selector of [
           'input[name="scope"][value="one"]',
           'input[name="target"][value="custom"]',
@@ -112,6 +129,7 @@ for (const vp of VIEWPORTS) {
         await page.locator('input[name="target"][value="device"]').check();
         expect(await layoutProblems(page), 'working state').toEqual([]);
 
+        await openTool(page, 'profiles');
         await page.locator('.profiles .link-button').click();
         const name = page.locator('#profile-name');
         await expect(name).toBeFocused();
@@ -123,7 +141,6 @@ for (const vp of VIEWPORTS) {
         expect(await layoutProblems(page), 'saved profile').toEqual([]);
         await info.attach(`${locale}-${vp.name}.png`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
-        const { t } = createTranslator(locale);
         const [exported] = await Promise.all([
           page.waitForEvent('download'), page.getByRole('button', { name: t('profiles.export'), exact: true }).click(),
         ]);
@@ -136,6 +153,8 @@ for (const vp of VIEWPORTS) {
         expect(await layoutProblems(page), 'profile import preview').toEqual([]);
         await page.keyboard.press('Escape');
         await expect(importButton).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(page.getByTestId('app-menu')).toBeFocused();
 
         // Crop dialog.
         await page.locator('.adjust-buttons .button').first().click();
@@ -148,12 +167,34 @@ for (const vp of VIEWPORTS) {
   });
 }
 
+test('short installation dialog leaves focused source links visible', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 470 });
+  await page.addInitScript(() => localStorage.setItem('inkdoze.locale', 'en'));
+  await page.goto('./');
+  await openTool(page, 'install');
+  const dialog = page.getByRole('dialog', { name: 'How to install', exact: true });
+  for (const summary of await dialog.locator('details > summary').all()) await summary.click();
+
+  const links = dialog.getByRole('link');
+  const first = links.first();
+  const count = await links.count();
+  await links.last().focus();
+  for (let i = 0; i <= count; i++) {
+    if (await first.evaluate((link) => link === document.activeElement)) break;
+    await page.keyboard.press('Shift+Tab');
+  }
+  await expect(first).toBeFocused();
+  await expect.poll(() => receivesPointerAtCenter(first)).toBe(true);
+});
+
 test('language switch updates the interface and is remembered', async ({ page }) => {
   await page.goto('./');
+  await page.getByTestId('app-menu').click();
   await page.getByTestId('locale').selectOption('ru');
   await expect(page.getByRole('heading', { name: 'Электронная книга' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await page.reload();
+  await page.getByTestId('app-menu').click();
   await expect(page.getByTestId('locale')).toHaveValue('ru');
   await page.getByTestId('locale').selectOption('ja');
   await expect(page.getByRole('heading', { name: '電子書籍リーダー' })).toBeVisible();

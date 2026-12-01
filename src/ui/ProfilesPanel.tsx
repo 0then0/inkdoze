@@ -146,11 +146,10 @@ function ProfileControls({ batch, onApply, compatible, loading, feedback, onFeed
   };
 
   return (
-    <section class="profiles" aria-labelledby="profiles-title" aria-busy={pending || loading}>
-      <h3 id="profiles-title">{t('profiles.title')}</h3>
+    <section class="profiles" aria-label={t('profiles.title')} aria-busy={pending || loading}>
       {compatible?.length ? (
         <>
-          <select aria-labelledby="profiles-title" title={selected?.name} value={selected?.id ?? ''} disabled={pending} onChange={(e) => {
+          <select aria-label={t('profiles.title')} title={selected?.name} value={selected?.id ?? ''} disabled={pending} onChange={(e) => {
             setSelectedId(e.currentTarget.value);
             setEditor(null);
             onFeedback(null);

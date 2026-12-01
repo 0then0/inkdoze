@@ -1,6 +1,6 @@
 import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { addFiles, decodeInPage, downloadBytes, expectGray, makePng, readZip, saveProfile, waitPreview, waitReady, type Rgba } from './helpers.ts';
+import { addFiles, closeProfiles, decodeInPage, downloadBytes, expectGray, makePng, openManual, openProfiles, readZip, saveProfile, waitPreview, waitReady, type Rgba } from './helpers.ts';
 
 type PreviewTestWindow = Window & { testPngs: Map<string, Blob> };
 
@@ -90,7 +90,6 @@ async function expectAlignedPreview(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('inkdoze.locale', 'en');
-    localStorage.setItem('inkdoze.manualSettings', 'open');
     // The app's CSP allows blob URLs for images but blocks fetch. Record the
     // blobs here so the test can independently decode the already displayed PNG.
     const pngs = new Map<string, Blob>();
@@ -108,6 +107,7 @@ test.beforeEach(async ({ page }) => {
     };
   });
   await page.goto('./');
+  await openManual(page);
 });
 
 test('CrossPoint PNG keeps the placed alpha, matches the preview and restores standard export settings', async ({ page }) => {
@@ -127,9 +127,11 @@ test('CrossPoint PNG keeps the placed alpha, matches the preview and restores st
   const mode = page.getByTestId('output-mode');
   await mode.selectOption('crosspoint-overlay');
   await expect(page.getByTestId('overlay-preview-page')).toBeVisible();
+  await page.getByTestId('open-install').click();
   await expect(page.getByTestId('install-method')).toHaveAttribute('data-method', 'crosspoint-overlay');
   await expect(page.getByTestId('install-method')).toContainText('/.sleep-overlay/');
   await expect(page.getByTestId('install-method')).toContainText('sleep-overlay.bmp');
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('download-all')).toBeEnabled();
   await expect(page.getByTestId('auto-tone')).toHaveCount(0);
   await positionOverlay(page);
@@ -195,8 +197,11 @@ test('overlay ZIP contains ready images with unique names and their individual f
   await page.getByTestId('output-mode').selectOption('crosspoint-overlay');
   await page.getByRole('radio', { name: 'Fit', exact: true }).check({ force: true });
   await saveProfile(page, 'Fit overlay');
+  await closeProfiles(page);
   await page.getByRole('radio', { name: 'Stretch', exact: true }).check({ force: true });
+  await openProfiles(page);
   await page.getByRole('button', { name: 'Apply profile', exact: true }).click();
+  await closeProfiles(page);
   await expect(page.getByRole('radio', { name: 'Fit', exact: true })).toBeChecked();
 
   await page.getByRole('button', { name: 'Select detail.png', exact: true }).click();

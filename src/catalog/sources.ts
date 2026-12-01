@@ -13,6 +13,11 @@ export const SRC = {
     title: `CrossPoint ${CROSSPOINT_TAG} User Guide: sleep screen`,
     url: `${CROSSPOINT_REPO}/blob/${CROSSPOINT_TAG}/USER_GUIDE.md#37-sleep-screen`,
   },
+  crosspointCustomGuide: {
+    kind: 'firmware',
+    title: `CrossPoint ${CROSSPOINT_TAG} User Guide: custom images`,
+    url: `${CROSSPOINT_REPO}/blob/${CROSSPOINT_TAG}/USER_GUIDE.md#custom-images`,
+  },
   crosspointOverlayGuide: {
     kind: 'firmware',
     title: `CrossPoint ${CROSSPOINT_TAG} User Guide: transparent overlay images`,

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { useI18n } from '../i18n/index.ts';
 import { MAX_ZOOM, MIN_ZOOM } from '../pipeline/geometry.ts';
 import type { Adjustments, Rotation } from '../pipeline/types.ts';
-import { FilePicker } from './FilesPanel.tsx';
 import { Icon } from './Icon.tsx';
 import type { ImageItem } from './state.ts';
 
@@ -20,13 +19,39 @@ interface Props {
   total: number;
   frame: StageFrame | null;
   overlay: boolean;
+  simulate: boolean;
   busy: boolean;
   error: string | null;
   onAdjust: (patch: Partial<Adjustments>) => void;
   onResetAdjust: () => void;
   onCrop: () => void;
   onStep: (delta: number) => void;
-  onAdd: (files: File[]) => void;
+}
+
+type PreviewControlsProps = Pick<Props, 'item' | 'overlay' | 'simulate' | 'onAdjust'> & {
+  onSimulate: (simulate: boolean) => void;
+};
+
+export function PreviewControls({ item, overlay, simulate, onAdjust, onSimulate }: PreviewControlsProps) {
+  const { t } = useI18n();
+  const a = item?.adjust;
+  if (!a && overlay) return null;
+  return (
+    <div class="preview-controls">
+      <h3 class="section-title">{t('preview.title')}</h3>
+      {a && <>
+        <Slider id="zoom" label={t('adjust.zoom')} min={MIN_ZOOM} max={4} step={0.01} value={a.zoom} display={`${Math.round(a.zoom * 100)}%`} onChange={(v) => onAdjust({ zoom: Math.min(MAX_ZOOM, v) })} />
+        <Slider id="offset-x" label={t('adjust.offsetX')} min={-1} max={1} step={0.01} value={a.offsetX} display={`${Math.round(a.offsetX * 100)}`} onChange={(v) => onAdjust({ offsetX: v })} />
+        <Slider id="offset-y" label={t('adjust.offsetY')} min={-1} max={1} step={0.01} value={a.offsetY} display={`${Math.round(a.offsetY * 100)}`} onChange={(v) => onAdjust({ offsetY: v })} />
+      </>}
+      {!overlay && (
+        <label class="toggle" title={t('preview.simulateNote')}>
+          <input type="checkbox" checked={simulate} onChange={(e) => onSimulate(e.currentTarget.checked)} />
+          <span>{t('preview.simulate')}</span>
+        </label>
+      )}
+    </div>
+  );
 }
 
 const rotate = (r: Rotation, delta: 90 | -90): Rotation => (((r + delta + 360) % 360) as Rotation);
@@ -59,10 +84,9 @@ function SamplePage() {
   );
 }
 
-export function PreviewStage({ item, index, total, frame, overlay, busy, error, onAdjust, onResetAdjust, onCrop, onStep, onAdd }: Props) {
+export function PreviewStage({ item, index, total, frame, overlay, simulate, busy, error, onAdjust, onResetAdjust, onCrop, onStep }: Props) {
   const { t } = useI18n();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [simulate, setSimulate] = useState(false);
 
   useEffect(() => {
     const c = canvas.current;
@@ -100,12 +124,6 @@ export function PreviewStage({ item, index, total, frame, overlay, busy, error, 
             </button>
           </div>
         )}
-        {!overlay && (
-          <label class="toggle" title={t('preview.simulateNote')}>
-            <input type="checkbox" checked={simulate} onChange={(e) => setSimulate(e.currentTarget.checked)} />
-            <span>{t('preview.simulate')}</span>
-          </label>
-        )}
       </div>
       {overlay && <p class="hint" id="overlay-preview-note">{t('overlay.previewNote')}</p>}
       {!overlay && simulate && <p class="hint sim-note">{t('preview.simulateNote')}</p>}
@@ -115,7 +133,6 @@ export function PreviewStage({ item, index, total, frame, overlay, busy, error, 
           <div class="empty">
             <p class="empty-title">{t('preview.empty')}</p>
             <p class="hint">{t('preview.emptyHint')}</p>
-            <FilePicker onAdd={onAdd} label={t('files.add')} primary />
           </div>
         )}
         {item && frame && ('url' in frame ? (
@@ -168,9 +185,6 @@ export function PreviewStage({ item, index, total, frame, overlay, busy, error, 
               {t('adjust.reset')}
             </button>
           </div>
-          <Slider id="zoom" label={t('adjust.zoom')} min={MIN_ZOOM} max={4} step={0.01} value={a.zoom} display={`${Math.round(a.zoom * 100)}%`} onChange={(v) => onAdjust({ zoom: Math.min(MAX_ZOOM, v) })} />
-          <Slider id="offset-x" label={t('adjust.offsetX')} min={-1} max={1} step={0.01} value={a.offsetX} display={`${Math.round(a.offsetX * 100)}`} onChange={(v) => onAdjust({ offsetX: v })} />
-          <Slider id="offset-y" label={t('adjust.offsetY')} min={-1} max={1} step={0.01} value={a.offsetY} display={`${Math.round(a.offsetY * 100)}`} onChange={(v) => onAdjust({ offsetY: v })} />
         </div>
       )}
     </section>

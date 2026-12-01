@@ -3,7 +3,7 @@ import { CROSSPOINT_OVERLAY_METHOD } from '../catalog/install.ts';
 import { selectableFormats } from '../formats/registry.ts';
 import { LIMITS } from '../io/limits.ts';
 import type { OutputSettings } from '../pipeline/types.ts';
-import type { AppState } from './state.ts';
+import type { AppState, OutputMode } from './state.ts';
 
 export const PROFILES_KEY = 'inkdoze.profiles';
 export const MAX_PROFILES = 40;
@@ -16,7 +16,7 @@ const PROFILE_STORE = 'profiles';
 const CURRENT_RECORD = 'current';
 const STANDARD_FORMATS = ['auto', ...selectableFormats(undefined)] as const;
 
-export type ProfileContext = Pick<AppState, 'deviceId' | 'outputMode'>;
+export type ProfileContext = Pick<AppState, 'deviceId'> & { outputMode: 'standard' | typeof CROSSPOINT_OVERLAY_METHOD };
 
 export type ProfileData = { name: string; deviceId: ProfileContext['deviceId'] } & (
   | { outputMode: 'standard'; settings: OutputSettings }
@@ -42,6 +42,11 @@ type ChangeResult = { profiles: ProcessingProfile[]; selectedId: string }
   error: 'profiles.invalidName' | 'profiles.limit' | 'profiles.invalidSettings'
     | 'profiles.missing' | 'profiles.newerVersion' | 'profiles.storage';
 };
+
+/** Full-screen sleep exports share the standard image processing profiles. */
+export function profileMode(outputMode: OutputMode): ProfileContext['outputMode'] {
+  return outputMode === CROSSPOINT_OVERLAY_METHOD ? outputMode : 'standard';
+}
 
 export function sameProfileContext(a: ProfileContext, b: ProfileContext): boolean {
   return a.deviceId === b.deviceId && a.outputMode === b.outputMode;

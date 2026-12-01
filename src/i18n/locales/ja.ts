@@ -5,6 +5,8 @@ export const ja: Messages = {
   'app.offline': 'ブラウザ内で動作します。画像がこの端末の外に送られることはありません。',
   'app.language': '言語',
   'app.skip': 'プレビューへ移動',
+  'app.menu': 'メニュー',
+  'app.close': '閉じる',
 
   'offline.menu': 'オフライン',
   'offline.prepare': 'オフラインで使えるようにする',
@@ -56,7 +58,8 @@ export const ja: Messages = {
   'device.results': { other: '{count} モデル' },
   'device.none': '該当するモデルがありません。カスタムサイズを使ってください。',
   'device.custom': 'カスタムサイズ',
-  'device.customHint': '幅と高さは「出力」で指定します',
+  'device.customHint': '幅と高さは手動設定で指定します',
+  'device.filters': '端末フィルター',
   'device.selected': '選択中のリーダー',
   'device.color': 'カラー',
   'device.grayscale': 'モノクロ',
@@ -92,6 +95,9 @@ export const ja: Messages = {
   'install.crosspointOverlay.extract': '複数のオーバーレイを使う場合は、ZIP を SD カードのルートに展開します。スリープに入るたびに、CrossPoint が {dir} フォルダーからオーバーレイをランダムに選びます。',
   'install.crosspointOverlay.copy': 'オーバーレイを 1 枚だけ使う場合は、{file} を SD カードのルートにコピーします。',
   'install.crosspointOverlay.mode': '{firmware} で {menu} を開きます。現在の画面に重ねるには {page}、本の表紙に重ねるには {cover} を選びます。',
+  'install.crosspointSleep.copy': '画像が 1 枚の場合は、{file} を SD カードのルートにコピーします。',
+  'install.crosspointSleep.extract': '画像が複数ある場合は、ZIP を SD カードのルートに展開します。画像は {dir} に入ります。',
+  'install.crosspointSleep.filter': '4 階調すべてを表示するには、{menu} を {none} に設定します。',
   'install.crosspoint.mode': 'リーダーで {menu} を開きます。',
   'install.crosspoint.single': 'ファイルを {file} という名前で SD カードのルートにコピーします。フォルダーより優先されます。',
   'install.crosspoint.multiple': 'スリープのたびにランダムな画像を表示するには、複数の .bmp ファイルを {dir}(または {legacy})に入れます。',
@@ -141,6 +147,7 @@ export const ja: Messages = {
   'install.remarkable.restart': '{command} を実行するか、タブレットを再起動します。',
 
   'limit.crosspointOverlay.priority': 'SD カードのルートにある {bmp} と {png} はフォルダーより優先されます。CrossPoint は最初に BMP の読み込みを試みます。',
+  'limit.crosspointSleep.priority': 'SD カードのルートにある {file} は {dir} より優先されます。フォルダー内の画像を使うには、このファイルを取り除いてください。',
   'limit.crosspoint.bmpOnly': '独自のスリープ画像として読み込めるのは、{max} ピクセルまでの非圧縮 BMP のみです。',
   'limit.crosspoint.firstSleep': '新しい画像で初めてスリープするときは、ファームウェアの変換処理のため時間がかかります。',
   'limit.xteink.app': 'Xteink アプリから Cloud Sync で壁紙を送ることもできます。',
@@ -325,6 +332,7 @@ export const ja: Messages = {
   'device.ordinal': { other: '第{n}世代' },
   'method.crosspoint': 'CrossPoint 2.0.0',
   'method.crosspoint-overlay': 'CrossPoint スリープオーバーレイ',
+  'method.crosspoint-sleep': 'CrossPoint 全画面スリープ画像',
   'method.xteink-stock-official': 'Xteink 標準ファームウェア',
   'method.xteink-stock-community': 'Xteink 標準ファームウェア',
   'method.boox-screensaver': 'BOOX ファームウェア',
@@ -354,4 +362,8 @@ export const ja: Messages = {
   'overlay.sampleText': '部屋に少しずつ光が差し込んだ。窓の外では始発の路面電車が広場を横切った。彼女はカップを置き、ページをめくって読書を続けた。',
   'overlay.fitHelp.fit': '画像全体を表示し、余白は透明のままにします。',
   'overlay.fitHelp.fill': '透明度を保ったまま、画像を画面の端まで拡大または縮小して切り抜きます。',
+
+  'sleep.modeHint': 'CrossPoint 2.0.0 向けに、画面サイズの 4 階調の 2 ビット BMP を書き出します。',
+  'sleep.download': 'sleep.bmp をダウンロード',
+  'sleep.downloadZip': 'スリープ画像の ZIP をダウンロード',
 };

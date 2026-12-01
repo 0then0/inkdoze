@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_SETTINGS } from '../src/pipeline/types.ts';
 import { MAX_PROFILES, PROFILES_KEY } from '../src/ui/profiles.ts';
-import { addFiles, BLUE, bmpPixel, chooseProfileFile, decodeInPage, downloadBytes, exportProfileFile, openProfileFile, parseBmp, quadrants, readZip, RED, saveProfile, selectDevice, setCustomSize, waitPreview, waitReady } from './helpers.ts';
+import { addFiles, BLUE, bmpPixel, chooseProfileFile, closeProfiles, decodeInPage, downloadBytes, exportProfileFile, openManual, openProfileFile, openProfiles, parseBmp, quadrants, readZip, RED, saveProfile, selectDevice, setCustomSize, waitPreview, waitReady } from './helpers.ts';
 
 const profiles = (page: Page) => page.getByRole('region', { name: 'Processing profiles' });
 const profileList = (page: Page) => profiles(page).getByRole('combobox');
@@ -20,9 +20,9 @@ function profileFile(patch: object = {}) {
 async function open(page: Page, url = './') {
   await page.addInitScript(() => {
     localStorage.setItem('inkdoze.locale', 'en');
-    localStorage.setItem('inkdoze.manualSettings', 'open');
   });
   await page.goto(url);
+  await openManual(page);
 }
 
 async function profileRecord(page: Page, replacement?: unknown) {
@@ -82,6 +82,7 @@ test('applying an imported profile in per-image scope keeps the crop, file name 
   await fileName.blur();
   await saveProfile(page, 'Square grayscale');
   const json = await downloadBytes(await exportProfileFile(page));
+  await closeProfiles(page);
 
   await all.check({ force: true });
   await expect(format).toHaveValue('png');
@@ -100,6 +101,7 @@ test('applying an imported profile in per-image scope keeps the crop, file name 
   await waitPreview(page, '480 × 800');
   await action(page, 'Apply profile').click();
   await expect(action(page, 'Apply profile')).toHaveAccessibleDescription('Profiles set the batch defaults. Per-image settings take priority.');
+  await closeProfiles(page);
   await expect(one).toBeChecked();
   await expect(format).toHaveValue('bmp24');
   await expect(page.locator('.file-item.selected')).toContainText('Cropped');
@@ -130,22 +132,30 @@ test('applying an imported profile in per-image scope keeps the crop, file name 
 test('filters profiles by model and mode and persists rename and deletion', async ({ page }) => {
   await page.getByTestId('format').selectOption('jpeg');
   await saveProfile(page, 'Daily');
+  await closeProfiles(page);
 
   await selectDevice(page, 'x3', 'xteink-x3');
+  await openProfiles(page);
   await expect(profiles(page).getByText(empty)).toBeVisible();
   await saveProfile(page, 'Daily');
   await saveProfile(page, 'X3 only');
+  await closeProfiles(page);
   await selectDevice(page, 'x4', 'xteink-x4');
+  await openProfiles(page);
   await expect(profileList(page).locator('option')).toHaveText(['Choose a profile', 'Daily']);
   await expect(action(page, 'Apply profile')).toBeDisabled();
+  await closeProfiles(page);
 
   const mode = page.getByTestId('output-mode');
   await mode.selectOption('crosspoint-overlay');
+  await openProfiles(page);
   await expect(profiles(page).getByText(empty)).toBeVisible();
   await saveProfile(page, 'Overlay');
+  await closeProfiles(page);
   await mode.selectOption('standard');
-  await expect(profileList(page).locator('option')).toHaveText(['Choose a profile', 'Daily']);
   await expect(page.getByTestId('format')).toHaveValue('jpeg');
+  await openProfiles(page);
+  await expect(profileList(page).locator('option')).toHaveText(['Choose a profile', 'Daily']);
   await profileList(page).selectOption({ label: 'Daily' });
   await action(page, 'Rename').click();
   const input = page.getByRole('textbox', { name: 'Profile name' });
@@ -156,24 +166,33 @@ test('filters profiles by model and mode and persists rename and deletion', asyn
   await expect(profiles(page).getByRole('status')).toHaveText('Profile renamed.');
 
   await page.reload();
+  await openManual(page);
+  await expect(page.getByTestId('format')).toHaveValue('auto');
+  await openProfiles(page);
   await expect(profileList(page).locator('option')).toHaveText(['Choose a profile', 'X4 photo']);
   await profileList(page).selectOption({ label: 'X4 photo' });
-  await expect(page.getByTestId('format')).toHaveValue('auto');
   await action(page, 'Delete').click();
   await expect(profiles(page).getByRole('status')).toHaveText('Profile deleted.');
   await page.reload();
+  await openProfiles(page);
   await expect(profiles(page).getByText(empty)).toBeVisible();
+  await closeProfiles(page);
   await mode.selectOption('crosspoint-overlay');
+  await openProfiles(page);
   await expect(profileList(page).locator('option')).toHaveText(['Choose a profile', 'Overlay']);
+  await closeProfiles(page);
   await mode.selectOption('standard');
   await selectDevice(page, 'x3', 'xteink-x3');
+  await openProfiles(page);
   await expect(profileList(page).locator('option')).toHaveText(['Choose a profile', 'Daily', 'X3 only']);
 });
 
 test('recovers from damaged profile data and keeps conversion available after a rejected save', async ({ page }) => {
+  await openProfiles(page);
   await expect(profiles(page).getByText(empty)).toBeVisible();
   await profileRecord(page, '{malformed');
   await page.reload();
+  await openProfiles(page);
   await expect(profiles(page).getByText(empty)).toBeVisible();
   await saveProfile(page, 'Recovered');
 
@@ -203,6 +222,7 @@ test('recovers from damaged profile data and keeps conversion available after a 
   });
   await expect(page.getByTestId('output-mode')).toHaveValue('crosspoint-overlay');
   await expect(profiles(page).getByRole('alert')).toContainText('Could not save changes to profiles.');
+  await closeProfiles(page);
   await page.getByTestId('output-mode').selectOption('standard');
 
   await addFiles(page, [png('ordinary.png')]);
@@ -212,6 +232,7 @@ test('recovers from damaged profile data and keeps conversion available after a 
   expect(download.suggestedFilename()).toBe('ordinary.bmp');
   expect(parseBmp(await downloadBytes(download))).toMatchObject({ width: 480, height: 800, bpp: 24 });
   await page.reload();
+  await openProfiles(page);
   await expect(profileList(page).locator('option')).toHaveText(['Choose a profile', 'Recovered']);
 });
 
@@ -247,9 +268,10 @@ test('exports the saved settings and reproduces the image in a clean browser con
     return points.map(([x, y]) => bmpPixel(bytes, header, x, y));
   }
 
+  const originalId = await profileList(page).inputValue();
+  await closeProfiles(page);
   const original = await downloadSample(page);
   expect(new Set(original).size).toBeGreaterThan(1);
-  const originalId = await profileList(page).inputValue();
   await format.selectOption('png');
   await page.locator('input[name="target"][value="device"]').check({ force: true });
   const exported = await exportProfileFile(page);
@@ -268,8 +290,10 @@ test('exports the saved settings and reproduces the image in a clean browser con
   try {
     const receiving = await clean.newPage();
     await open(receiving, page.url());
+    await openProfiles(receiving);
     await expect(profiles(receiving).getByText(empty)).toBeVisible();
     await expect(action(receiving, 'Export profile')).toBeDisabled();
+    await closeProfiles(receiving);
     await addFiles(receiving, [photo]);
     await waitReady(receiving, 1);
     const dialog = await openProfileFile(receiving, path);
@@ -287,6 +311,7 @@ test('exports the saved settings and reproduces the image in a clean browser con
     await waitPreview(receiving, '480 × 800');
     await expect(receiving.getByTestId('format')).toHaveValue('auto');
     await action(receiving, 'Apply profile').click();
+    await closeProfiles(receiving);
     expect(await downloadSample(receiving)).toEqual(original);
   } finally {
     await clean.close();
@@ -300,6 +325,7 @@ test('imports Custom size and CrossPoint profiles into their own model and mode'
   const custom = await downloadBytes(await exportProfileFile(page));
   expect(JSON.parse(custom.toString('utf8'))).toMatchObject({ deviceId: null, outputMode: 'standard', settings: { customWidth: 83, customHeight: 121 } });
 
+  await closeProfiles(page);
   await selectDevice(page, 'x4', 'xteink-x4');
   await page.getByTestId('output-mode').selectOption('crosspoint-overlay');
   await page.getByRole('radio', { name: 'Fit', exact: true }).check({ force: true });
@@ -323,15 +349,20 @@ test('imports Custom size and CrossPoint profiles into their own model and mode'
     await overlayDialog.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(mode).toHaveValue('standard');
     await expect(profiles(receiving).getByText(empty)).toBeVisible();
+    await closeProfiles(receiving);
     await mode.selectOption('crosspoint-overlay');
-    await profileList(receiving).selectOption({ label: 'Daily' });
     await expect(receiving.getByRole('radio', { name: 'Fill', exact: true })).toBeChecked();
+    await openProfiles(receiving);
+    await profileList(receiving).selectOption({ label: 'Daily' });
     await action(receiving, 'Apply profile').click();
+    await closeProfiles(receiving);
     await expect(receiving.getByRole('radio', { name: 'Fit', exact: true })).toBeChecked();
 
     await receiving.locator('.custom-option').click();
+    await openProfiles(receiving);
     await profileList(receiving).selectOption({ label: 'Daily' });
     await action(receiving, 'Apply profile').click();
+    await closeProfiles(receiving);
     await expect(receiving.getByTestId('custom-width')).toHaveValue('83');
     await expect(receiving.getByTestId('custom-height')).toHaveValue('121');
   } finally {
@@ -340,6 +371,7 @@ test('imports Custom size and CrossPoint profiles into their own model and mode'
 });
 
 test('keeps the import open after the file picker is canceled or a file is rejected', async ({ page }) => {
+  await openProfiles(page);
   await page.evaluate(() => {
     const arrayBuffer = File.prototype.arrayBuffer;
     File.prototype.arrayBuffer = function () {
@@ -379,7 +411,9 @@ test('keeps the import open after the file picker is canceled or a file is rejec
 test('rechecks names when another tab saves after import confirmation', async ({ page, context }) => {
   const other = await context.newPage();
   await open(other, page.url());
+  await openProfiles(other);
   await expect(profiles(other).getByText(empty)).toBeVisible();
+  await closeProfiles(other);
   const name = 'Shared night';
   const dialog = await openProfileFile(page, profileFile({ name }));
   await expect(dialog.getByText(name, { exact: true })).toBeVisible();
@@ -428,6 +462,7 @@ test('rechecks names when another tab saves after import confirmation', async ({
 });
 
 test('checks the collection limit and preserves records from a newer build', async ({ page }) => {
+  await openProfiles(page);
   await expect(profiles(page).getByText(empty)).toBeVisible();
   const full = { version: 1, profiles: Array.from({ length: MAX_PROFILES }, (_, i) => ({
     ...portableProfile, id: `id-${i}`, name: `Profile ${i}`,
@@ -443,6 +478,7 @@ test('checks the collection limit and preserves records from a newer build', asy
   const newer = { version: 2, profiles: [{ futureProfileData: true }] };
   await profileRecord(page, newer);
   await page.reload();
+  await openProfiles(page);
   await expect(profiles(page).getByRole('alert')).toHaveText('Open a newer build of InkDoze to use your saved profiles.');
   await openProfileFile(page, profileFile());
   await save.click();
@@ -452,6 +488,7 @@ test('checks the collection limit and preserves records from a newer build', asy
 });
 
 test('shows IndexedDB read and write failures and keeps the import ready to retry', async ({ page }) => {
+  await openProfiles(page);
   await expect(profiles(page).getByText(empty)).toBeVisible();
   await page.evaluate((key) => {
     const get = IDBObjectStore.prototype.get;

@@ -1,8 +1,7 @@
 const MAX_BASE = 100;
-const OVERLAY_PNG_EXTENSION = '.png';
 // CrossPoint 2.0.0 reads each sleep filename into a 256-byte, null-terminated buffer.
 const CROSSPOINT_MAX_FILENAME_BYTES = 255;
-const OVERLAY_RESERVED_STEM = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i;
+const WINDOWS_RESERVED_STEM = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i;
 
 /** Turn user input or an original file name into a safe base name without extension. */
 export function sanitizeBaseName(input: string, fallback = 'image'): string {
@@ -40,18 +39,32 @@ export function uniqueNames(names: string[], key = (name: string) => name.toLowe
 
 /** Build entry paths for a CrossPoint overlay ZIP from the original filenames. */
 export function overlayZipNames(fileNames: string[]): string[] {
+  return crosspointZipNames(fileNames.map(stripExtension), '.sleep-overlay', '.png');
+}
+
+/** Build entry paths for a CrossPoint sleep ZIP from the editable image names. */
+export function sleepZipNames(baseNames: string[]): string[] {
+  // Use portable ASCII names for ZIP extractors with limited Unicode support.
+  const asciiNames = baseNames.map((name) => name
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/[^\x20-\x7e]+/g, '-'));
+  return crosspointZipNames(asciiNames, '.sleep', '.bmp');
+}
+
+function crosspointZipNames(baseNames: string[], directory: string, extension: string): string[] {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
-  const suffixLength = `-${fileNames.length}`.length;
-  const buffer = new Uint8Array(CROSSPOINT_MAX_FILENAME_BYTES - OVERLAY_PNG_EXTENSION.length - suffixLength);
-  const names = fileNames.map((fileName) => {
-    const sanitized = sanitizeBaseName(stripExtension(fileName));
+  const suffixLength = `-${baseNames.length}`.length;
+  const buffer = new Uint8Array(CROSSPOINT_MAX_FILENAME_BYTES - extension.length - suffixLength);
+  const names = baseNames.map((baseName) => {
+    const sanitized = sanitizeBaseName(baseName);
     const { written } = encoder.encodeInto(sanitized, buffer);
     const base = decoder.decode(buffer.subarray(0, written)).replace(/[\s.]+$/g, '');
     // Windows reserves device names even when followed by one or more extensions.
     const stem = base.split('.', 1)[0]?.trimEnd() ?? '';
-    return `${OVERLAY_RESERVED_STEM.test(stem) ? 'image' : base}${OVERLAY_PNG_EXTENSION}`;
+    return `${WINDOWS_RESERVED_STEM.test(stem) ? 'image' : base}${extension}`;
   });
   return uniqueNames(names, (name) => name.toLowerCase().toUpperCase().normalize('NFC'))
-    .map((name) => `.sleep-overlay/${name}`);
+    .map((name) => `${directory}/${name}`);
 }

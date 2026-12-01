@@ -5,6 +5,8 @@ export const es: Messages = {
   'app.offline': 'Funciona en tu navegador. Las imágenes no salen de este dispositivo.',
   'app.language': 'Idioma',
   'app.skip': 'Ir a la vista previa',
+  'app.menu': 'Menú',
+  'app.close': 'Cerrar',
 
   'offline.menu': 'Sin conexión',
   'offline.prepare': 'Preparar para usar sin conexión',
@@ -56,7 +58,8 @@ export const es: Messages = {
   'device.results': { one: '{count} modelo', other: '{count} modelos' },
   'device.none': 'Ningún modelo coincide. Usa un tamaño personalizado.',
   'device.custom': 'Tamaño personalizado',
-  'device.customHint': 'Indica ancho y alto en Salida',
+  'device.customHint': 'Indica el ancho y el alto en Ajustes manuales',
+  'device.filters': 'Filtros de lectores',
   'device.selected': 'Lector seleccionado',
   'device.color': 'Color',
   'device.grayscale': 'Escala de grises',
@@ -92,6 +95,9 @@ export const es: Messages = {
   'install.crosspointOverlay.extract': 'Para usar varias superposiciones, extrae el ZIP en la raíz de la tarjeta SD. Cada vez que el lector entra en reposo, CrossPoint elige una superposición al azar de la carpeta {dir}.',
   'install.crosspointOverlay.copy': 'Para usar una sola superposición, copia {file} en la raíz de la tarjeta SD.',
   'install.crosspointOverlay.mode': 'En {firmware}, abre {menu}. Elige {page} para mostrar la pantalla actual o {cover} para mostrar la portada del libro.',
+  'install.crosspointSleep.copy': 'Para una sola imagen, copia {file} a la raíz de la tarjeta SD.',
+  'install.crosspointSleep.extract': 'Para varias imágenes, extrae el ZIP en la raíz de la tarjeta SD. Las imágenes quedarán en {dir}.',
+  'install.crosspointSleep.filter': 'Selecciona {none} en {menu} para mostrar los cuatro tonos.',
   'install.crosspoint.mode': 'En el lector, abre {menu}.',
   'install.crosspoint.single': 'Copia el archivo en la raíz de la tarjeta SD como {file}. Tiene prioridad sobre las carpetas.',
   'install.crosspoint.multiple': 'Para ver una imagen al azar en cada reposo, pon varios archivos .bmp en {dir} (o {legacy}).',
@@ -141,6 +147,7 @@ export const es: Messages = {
   'install.remarkable.restart': 'Ejecuta {command} o reinicia la tableta.',
 
   'limit.crosspointOverlay.priority': 'Los archivos {bmp} y {png} de la raíz de la tarjeta SD tienen prioridad sobre la carpeta. CrossPoint intenta abrir primero el BMP.',
+  'limit.crosspointSleep.priority': 'El archivo {file} en la raíz tiene prioridad sobre {dir}. Retíralo para usar las imágenes de la carpeta.',
   'limit.crosspoint.bmpOnly': 'Para imágenes de reposo propias solo se lee BMP sin compresión, de hasta {max} píxeles.',
   'limit.crosspoint.firstSleep': 'El primer reposo con una imagen nueva tarda más mientras el firmware la convierte.',
   'limit.xteink.app': 'La app de Xteink también puede enviar fondos mediante Cloud Sync.',
@@ -325,6 +332,7 @@ export const es: Messages = {
   'device.ordinal': { other: '{n}.ª generación' },
   'method.crosspoint': 'CrossPoint 2.0.0',
   'method.crosspoint-overlay': 'Superposición de reposo de CrossPoint',
+  'method.crosspoint-sleep': 'Reposo a pantalla completa (CrossPoint)',
   'method.xteink-stock-official': 'Firmware original de Xteink',
   'method.xteink-stock-community': 'Firmware original de Xteink',
   'method.boox-screensaver': 'Firmware de BOOX',
@@ -354,4 +362,8 @@ export const es: Messages = {
   'overlay.sampleText': 'La habitación se llenó de luz poco a poco. Fuera, el primer tranvía cruzó la plaza. Ella dejó la taza sobre la mesa, pasó la página y siguió leyendo.',
   'overlay.fitHelp.fit': 'Se muestra la imagen completa. Los márgenes vacíos quedan transparentes.',
   'overlay.fitHelp.fill': 'La imagen se escala y se recorta hasta los bordes de la pantalla, conservando su transparencia.',
+
+  'sleep.modeHint': 'Exporta un BMP de 2 bits con cuatro tonos de gris a la resolución de la pantalla para CrossPoint 2.0.0.',
+  'sleep.download': 'Descargar sleep.bmp',
+  'sleep.downloadZip': 'Descargar ZIP de reposo',
 };
