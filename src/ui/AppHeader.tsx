@@ -6,6 +6,7 @@ import { Icon, Logo } from './Icon.tsx';
 export const TOOL_LABELS = {
   manual: 'settings.manual',
   profiles: 'profiles.title',
+  draft: 'draft.title',
   offline: 'offline.menu',
   install: 'install.title',
 } as const satisfies Record<string, TextKey>;
@@ -49,7 +50,7 @@ export function AppHeader({ locale, hasOffline, hasInstallGuide, onLocale, onToo
     };
   }, []);
 
-  const tools: AppTool[] = ['manual', 'profiles'];
+  const tools: AppTool[] = ['manual', 'profiles', 'draft'];
   if (hasInstallGuide) tools.push('install');
   if (hasOffline) tools.push('offline');
 

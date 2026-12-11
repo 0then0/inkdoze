@@ -2,6 +2,7 @@ import { getDevice } from '../catalog/index.ts';
 import { CROSSPOINT_OVERLAY_METHOD } from '../catalog/install.ts';
 import { selectableFormats } from '../formats/registry.ts';
 import { LIMITS } from '../io/limits.ts';
+import { isOneOf, isRecord, readOutputSettings } from '../pipeline/settings.ts';
 import type { OutputSettings } from '../pipeline/types.ts';
 import type { AppState, OutputMode } from './state.ts';
 
@@ -73,40 +74,6 @@ export function suggestProfileName(profiles: readonly ProcessingProfile[], candi
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isOneOf<T extends string | number>(value: unknown, options: readonly T[]): value is T {
-  return options.some((option) => option === value);
-}
-
-function inRange(value: unknown, min: number, max: number): value is number {
-  return typeof value === 'number' && value >= min && value <= max;
-}
-
-function isDimension(value: unknown): value is number {
-  return inRange(value, 1, LIMITS.maxOutputSide) && Number.isInteger(value);
-}
-
-function readStandardSettings(settings: Record<string, unknown>, fit: OutputSettings['fit']): OutputSettings | null {
-  const { target, customWidth, customHeight, background, colorMode, autoTone, brightness, contrast, invert, levels, dither, format, jpegQuality } = settings;
-  if (
-    !isOneOf(target, ['device', 'original', 'custom'] as const)
-    || !isDimension(customWidth) || !isDimension(customHeight)
-    || (target === 'custom' && customWidth * customHeight > LIMITS.maxOutputPixels)
-    || typeof background !== 'string' || !/^#[\da-f]{6}$/i.test(background)
-    || !isOneOf(colorMode, ['auto', 'grayscale', 'color'] as const)
-    || typeof autoTone !== 'boolean' || typeof invert !== 'boolean'
-    || !inRange(brightness, -100, 100) || !Number.isInteger(brightness)
-    || !inRange(contrast, -100, 100) || !Number.isInteger(contrast)
-    || !isOneOf(levels, [256, 16, 4, 2] as const)
-    || !isOneOf(dither, ['none', 'floyd-steinberg', 'atkinson'] as const)
-    || !isOneOf(format, STANDARD_FORMATS) || !inRange(jpegQuality, 0.5, 1)
-  ) return null;
-  return { target, customWidth, customHeight, fit, background, colorMode, autoTone, brightness, contrast, invert, levels, dither, format, jpegQuality };
-}
-
 function readProfileData(value: Record<string, unknown>, source: 'record' | 'file' = 'record'): ProfileDataResult {
   const { deviceId, outputMode, settings, name: rawName } = value;
   const name = cleanName(rawName);
@@ -116,15 +83,17 @@ function readProfileData(value: Record<string, unknown>, source: 'record' | 'fil
   if (deviceId !== null && !device) return { error: 'model' };
   if (outputMode !== 'standard' && (outputMode !== CROSSPOINT_OVERLAY_METHOD || !device?.install.includes(outputMode))) return { error: 'mode' };
   if (!isRecord(settings)) return { error: 'settings' };
-  const { fit } = settings;
-  if (!isOneOf(fit, ['fit', 'fill', 'stretch'] as const)) return { error: 'settings' };
 
   let profile: ProfileData;
   if (outputMode === CROSSPOINT_OVERLAY_METHOD) {
+    const { fit } = settings;
+    if (!isOneOf(fit, ['fit', 'fill', 'stretch'] as const)) return { error: 'settings' };
     profile = { name, deviceId, outputMode, settings: { fit } };
   } else {
-    const standard = readStandardSettings(settings, fit);
-    if (!standard || (!device && standard.target === 'device')) return { error: 'settings' };
+    const standard = readOutputSettings(settings);
+    if (!standard || !isOneOf(standard.format, STANDARD_FORMATS)
+      || (standard.target === 'custom' && standard.customWidth * standard.customHeight > LIMITS.maxOutputPixels)
+      || (!device && standard.target === 'device')) return { error: 'settings' };
     profile = { name, deviceId, outputMode, settings: standard };
   }
   if (source === 'file' && Object.keys(settings).some((key) => !Object.hasOwn(profile.settings, key))) {

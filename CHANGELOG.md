@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Save and restore one local batch draft with its original images, output names, reader, mode and edits. The draft holds up to 100 MiB of originals and can be restored in the prepared offline app.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added

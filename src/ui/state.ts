@@ -33,7 +33,7 @@ const CROSSPOINT_SETTINGS = {
   [CROSSPOINT_OVERLAY_METHOD]: ['fit'],
 } as const satisfies Record<Exclude<OutputMode, 'standard'>, readonly (keyof OutputSettings)[]>;
 
-export interface AppState {
+export interface Workspace {
   images: ImageItem[];
   selectedId: string | null;
   deviceId: string | null;
@@ -41,6 +41,9 @@ export interface AppState {
   outputMode: OutputMode;
   batch: OutputSettings;
   scope: Scope;
+}
+
+export interface AppState extends Workspace {
   query: string;
   brands: Brand[];
   colorFilter: 'any' | 'color' | 'grayscale';
@@ -63,6 +66,7 @@ export const initialState: AppState = {
 
 export type Action =
   | { type: 'addImages'; items: ImageItem[] }
+  | { type: 'restoreWorkspace'; workspace: Workspace }
   | { type: 'updateImage'; id: string; patch: Partial<ImageItem> }
   | { type: 'removeImage'; id: string }
   | { type: 'removeAll' }
@@ -109,6 +113,8 @@ export function reducer(state: AppState, action: Action): AppState {
       const images = [...state.images, ...action.items];
       return { ...state, images, selectedId: state.selectedId ?? action.items[0]?.id ?? null };
     }
+    case 'restoreWorkspace':
+      return { ...state, ...action.workspace };
     case 'updateImage':
       return patchImage(state, action.id, (i) => ({ ...i, ...action.patch }));
     case 'removeImage': {

@@ -230,6 +230,13 @@ export async function openProfiles(page: Page) {
   return dialog;
 }
 
+export async function openDraft(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Local draft', exact: true });
+  if (!await dialog.isVisible()) await openTool(page, 'draft');
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
 export async function closeProfiles(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Processing profiles', exact: true });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();

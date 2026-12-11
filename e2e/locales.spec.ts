@@ -102,6 +102,13 @@ for (const vp of VIEWPORTS) {
         await page.keyboard.press('Escape');
         await expect(page.locator('.offline-panel')).toBeHidden();
         await expect(page.getByTestId('app-menu')).toBeFocused();
+        await openTool(page, 'draft');
+        const draft = page.getByRole('dialog', { name: t('draft.title'), exact: true });
+        await expect(draft.getByRole('button', { name: t('draft.restore'), exact: true })).toBeVisible();
+        expect(await layoutProblems(page), 'local draft dialog').toEqual([]);
+        await page.keyboard.press('Escape');
+        await expect(draft).toBeHidden();
+        await expect(page.getByTestId('app-menu')).toBeFocused();
 
         // With images, a device that has several install methods, and per-file scope.
         await addFiles(page, [

@@ -17,6 +17,8 @@ import { AppHeader, TOOL_LABELS, type AppTool } from './AppHeader.tsx';
 import { CropDialog } from './CropDialog.tsx';
 import { DevicePanel } from './DevicePanel.tsx';
 import { DownloadPanel, type Progress } from './DownloadPanel.tsx';
+import type { BatchDraft, DraftImage } from './draft.ts';
+import { DraftDialog } from './DraftDialog.tsx';
 import { FilesPanel } from './FilesPanel.tsx';
 import { InstallGuide } from './InstallGuide.tsx';
 import { OfflineControl } from './OfflineControl.tsx';
@@ -78,6 +80,22 @@ function errorFor(e: unknown): ImageItem['error'] {
   return { key: 'error.render' };
 }
 
+function pendingImage(image: DraftImage): ImageItem {
+  return { ...image, id: crypto.randomUUID(), status: 'loading', width: 0, height: 0 };
+}
+
+async function decodeImage(item: ImageItem, client: RenderClient, queue: TaskQueue, signal: AbortSignal) {
+  const result = await queue.run((signal) => client.load(item.id, item.file, signal), signal);
+  if (signal.aborted) throw new AbortedError();
+  return {
+    status: 'ready' as const,
+    width: result.width,
+    height: result.height,
+    thumbUrl: URL.createObjectURL(result.thumbnail),
+    decoder: result.decoder,
+  };
+}
+
 export function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [dialog, setDialog] = useState<Exclude<AppTool, 'manual'> | null>(null);
@@ -88,6 +106,7 @@ export function App() {
   const [state, dispatch] = useReducer(reducer, undefined, initState);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const draftOpen = dialog === 'draft';
 
   const [client] = useState(() => (supported() ? new RenderClient() : null));
   const queue = useMemo(() => new TaskQueue(LIMITS.concurrency), []);
@@ -159,19 +178,18 @@ export function App() {
         setNotice(tr.t('files.tooMany', { max: LIMITS.maxFiles, skipped: files.length - accepted.length }));
       }
       if (!accepted.length) return;
-      const items: ImageItem[] = accepted.map((file) => {
-        const tooLarge = file.size > LIMITS.maxFileBytes;
-        return {
-          id: crypto.randomUUID(),
+      const items = accepted.map((file): ImageItem => {
+        const item = pendingImage({
           file,
           name: sanitizeBaseName(stripExtension(file.name)),
-          status: tooLarge ? 'error' : 'loading',
-          ...(tooLarge ? { error: { key: 'error.tooLarge', params: { size: Math.round(LIMITS.maxFileBytes / 1048576) } } } : {}),
-          width: 0,
-          height: 0,
           overrides: {},
           adjust: DEFAULT_ADJUST,
-        } satisfies ImageItem;
+        });
+        return file.size > LIMITS.maxFileBytes ? {
+          ...item,
+          status: 'error',
+          error: { key: 'error.tooLarge', params: { size: Math.round(LIMITS.maxFileBytes / 1048576) } },
+        } : item;
       });
       dispatch({ type: 'addImages', items });
       if (!client) return;
@@ -179,21 +197,8 @@ export function App() {
         if (item.status !== 'loading') continue;
         const ctrl = new AbortController();
         loads.current.set(item.id, ctrl);
-        queue
-          .run((signal) => client.load(item.id, item.file, signal), ctrl.signal)
-          .then((r) => {
-            dispatch({
-              type: 'updateImage',
-              id: item.id,
-              patch: {
-                status: 'ready',
-                width: r.width,
-                height: r.height,
-                thumbUrl: URL.createObjectURL(r.thumbnail),
-                ...(r.decoder ? { decoder: r.decoder } : {}),
-              },
-            });
-          })
+        decodeImage(item, client, queue, ctrl.signal)
+          .then((patch) => dispatch({ type: 'updateImage', id: item.id, patch }))
           .catch((e: unknown) => {
             if (isAbort(e)) return;
             const error = errorFor(e);
@@ -214,32 +219,60 @@ export function App() {
     [client],
   );
 
+  const discardImage = useCallback((item: ImageItem) => {
+    loads.current.get(item.id)?.abort();
+    if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+    releaseImage(item.id);
+  }, [releaseImage]);
+
   const removeImage = useCallback(
     (id: string) => {
-      loads.current.get(id)?.abort();
       const item = stateRef.current.images.find((i) => i.id === id);
-      if (item?.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
-      releaseImage(id);
+      if (item) discardImage(item);
       dispatch({ type: 'removeImage', id });
     },
-    [releaseImage],
+    [discardImage],
   );
 
   const removeAll = useCallback(() => {
-    for (const item of stateRef.current.images) {
-      loads.current.get(item.id)?.abort();
-      if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
-      releaseImage(item.id);
-    }
+    for (const item of stateRef.current.images) discardImage(item);
     dispatch({ type: 'removeAll' });
-  }, [releaseImage]);
+  }, [discardImage]);
+
+  const restoreWorkspace = async ({ images: saved, selectedIndex, ...settings }: BatchDraft) => {
+    if (!client) return false;
+    const items = saved.map(pendingImage);
+    const ctrl = new AbortController();
+    // Keep the open images until every saved file has decoded with a new worker ID.
+    const results = await Promise.allSettled(items.map(async (item) => {
+      try {
+        return { ...item, ...await decodeImage(item, client, queue, ctrl.signal) };
+      } catch (error) {
+        ctrl.abort();
+        throw error;
+      }
+    }));
+    const images = results.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
+    if (images.length !== items.length) {
+      for (const [index, result] of results.entries()) discardImage(result.status === 'fulfilled' ? result.value : items[index]!);
+      return false;
+    }
+
+    exportAbort.current?.abort();
+    for (const item of stateRef.current.images) discardImage(item);
+    setFrame(null);
+    setNotice(null);
+    setMessage(null);
+    dispatch({ type: 'restoreWorkspace', workspace: { ...settings, images, selectedId: images[selectedIndex]!.id } });
+    return true;
+  };
 
   // Window-wide drag and drop.
   useEffect(() => {
     let depth = 0;
     const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes('Files');
     const enter = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
+      if (draftOpen || !hasFiles(e)) return;
       depth++;
       setDragging(true);
     };
@@ -255,7 +288,7 @@ export function App() {
       e.preventDefault();
       depth = 0;
       setDragging(false);
-      addFiles([...(e.dataTransfer?.files ?? [])]);
+      if (!draftOpen) addFiles([...(e.dataTransfer?.files ?? [])]);
     };
     window.addEventListener('dragenter', enter);
     window.addEventListener('dragleave', leave);
@@ -267,7 +300,7 @@ export function App() {
       window.removeEventListener('dragover', over);
       window.removeEventListener('drop', drop);
     };
-  }, [addFiles]);
+  }, [addFiles, draftOpen]);
 
   // ---------------------------------------------------------------- preview
   useEffect(() => () => {
@@ -630,6 +663,7 @@ export function App() {
         <ProfilesPanel deviceId={state.deviceId} outputMode={profileMode(outputMode)} batch={effectiveSettings(state, undefined)}
           onApply={(profile) => dispatch({ type: 'applyProfile', profile })} />
       </ToolDialog>
+      <DraftDialog open={draftOpen} workspace={state} onRestore={restoreWorkspace} onClose={closeTool} />
       {device && (
         <ToolDialog title={t(TOOL_LABELS.install)} open={dialog === 'install'} onClose={closeTool}>
           <InstallGuide device={device} method={method} onMethod={(id) => dispatch({ type: 'selectMethod', id })}

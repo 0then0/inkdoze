@@ -13,6 +13,14 @@ Standard output defaults to the reader's screen dimensions, **Fill** framing and
 
 Crop and rotate an image below its preview. Open **Menu › Manual settings** to adjust framing, tone, format, zoom, position or e-ink simulation. Choose **All images** for batch defaults or **This image only** for individual processing settings. **Use batch settings** clears the selected image's overrides for the current output mode. You can rename each output in **Images**. [Image processing and file limits](image-processing.md)
 
+## Continue a batch later
+
+1. Once your images have loaded successfully, open **Menu › Local draft** and choose **Save draft**. Confirm if you want to replace the saved draft, then wait for **Draft saved** before closing the tab.
+2. Reopen InkDoze at the same address in the same browser profile. Choose **Menu › Local draft › Restore draft** to reopen the images in order with their output names, reader, export mode, batch settings and individual edits. Confirm if you already have a batch open.
+3. Use **Delete draft** to remove the saved copy from this browser. You can continue working with any images open in the tab.
+
+InkDoze opens with an empty image list. Save again whenever you want the draft to include your latest edits. The draft holds one batch with up to 100 MiB of original files in total. The usual input limits still apply. If the batch exceeds the draft limit or the browser cannot finish writing it, you can still restore the previous draft. Clearing site data removes the draft. [Image processing and file limits](image-processing.md)
+
 ## Reuse batch settings
 
 Open **Menu › Processing profiles**, select **Save batch settings as a profile** and enter a name. The list shows saved profiles for the selected reader or **Custom size** and the current output mode. Select a profile and choose **Apply profile** to update the batch defaults. The same list lets you rename or delete the selected profile.
@@ -34,7 +42,7 @@ The browser stores profiles in site data independently of the offline app cache.
 1. While online, open InkDoze at `/inkdoze/`. Open **Menu › Offline** and select **Prepare for offline use**.
 2. Wait for **Ready to open offline**. You can close the tab and reopen the same address without a connection, using the same browser profile.
 
-The prepared app can add and export images, including the first HEIC photo, and can import or export processing profiles. Add your image files again after reopening. The offline cache holds the app files, while saved profiles and preferences use browser site storage.
+The prepared app can add and export images, including the first HEIC photo, restore a local draft and import or export processing profiles. The offline cache holds the app files, while drafts, profiles and preferences use browser site storage.
 
 Offline preparation requires Service Workers, Cache Storage, WebAssembly and space in site storage. If preparation fails, check storage and the connection, then select **Try again**. If the browser removes the cache or you clear site data, prepare again while online. [Browser requirements](#browser-support-and-privacy)
 
@@ -66,6 +74,6 @@ CrossPoint picks a random image from the folder on each sleep. If you use the fo
 
 ## Browser support and privacy
 
-Open InkDoze from a secure origin such as HTTPS or localhost. The browser needs `OffscreenCanvas`, module Web Workers and `createImageBitmap`. Profile storage also needs IndexedDB. The automated browser tests cover Chromium, Firefox and WebKit, with a phone viewport and touch emulation in Chromium.
+Open InkDoze from a secure origin such as HTTPS or localhost. The browser needs `OffscreenCanvas`, module Web Workers and `createImageBitmap`. Draft and profile storage use IndexedDB. The automated browser tests cover Chromium, Firefox and WebKit, with a phone viewport and touch emulation in Chromium.
 
 InkDoze processes images and profile files locally. The site serves the app and its decoder. Preparing for offline use copies those static files into the browser cache. The production page blocks network connections from application scripts. [Browser tests and build details](development.md)

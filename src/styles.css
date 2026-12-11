@@ -1611,7 +1611,8 @@ input[type='color'] {
   cursor: not-allowed;
 }
 
-.profile-actions {
+.profile-actions,
+.draft-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;

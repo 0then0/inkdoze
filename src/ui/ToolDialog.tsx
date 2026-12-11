@@ -6,11 +6,12 @@ import { Icon } from './Icon.tsx';
 interface Props {
   title: string;
   open: boolean;
+  busy?: boolean;
   onClose: () => void;
   children: ComponentChildren;
 }
 
-export function ToolDialog({ title, open, onClose, children }: Props) {
+export function ToolDialog({ title, open, busy, onClose, children }: Props) {
   const { t } = useI18n();
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -32,11 +33,11 @@ export function ToolDialog({ title, open, onClose, children }: Props) {
     <dialog ref={dialog} class="tool-dialog" aria-labelledby={titleId} onCancel={(event) => {
       if (event.target !== event.currentTarget) return;
       event.preventDefault();
-      onClose();
+      if (!busy) onClose();
     }}>
       <header class="tool-dialog-head">
         <h2 id={titleId} ref={heading} tabIndex={-1}>{title}</h2>
-        <button type="button" class="icon-button" aria-label={t('app.close')} onClick={onClose}>
+        <button type="button" class="icon-button" aria-label={t('app.close')} disabled={busy} onClick={onClose}>
           <Icon name="close" />
         </button>
       </header>

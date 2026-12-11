@@ -5,7 +5,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test as base, type Page } from '@playwright/test';
 import { build } from 'vite';
-import { addFiles, bmpPixel, closeProfiles, decodeInPage, downloadBytes, enterProfileName, expectColor, exportProfileFile, makePng, openManual, openProfileFile, openProfiles, openTool, parseBmp, previewAt, quadrants, readZip, saveProfile, setCustomSize, waitPreview, waitReady } from './helpers.ts';
+import { addFiles, bmpPixel, closeProfiles, decodeInPage, downloadBytes, enterProfileName, expectColor, exportProfileFile, makePng, openDraft, openManual, openProfileFile, openProfiles, openTool, parseBmp, previewAt, quadrants, readZip, saveProfile, selectDevice, setCustomSize, waitPreview, waitReady } from './helpers.ts';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const PREFIX = '/inkdoze/';
@@ -185,6 +185,115 @@ test('exports online, then reopens offline and imports a Display P3 HEIC first',
     expect(cachedResponses).toContain(PREFIX);
     expect(cachedResponses.some((path) => /\/libheif-bundle-[\w-]+\.js$/.test(path))).toBe(true);
   }
+});
+
+test('restores a three-image draft and exports identical pixels after reopening offline', async ({ page, context }) => {
+  await open(page);
+  await openTool(page, 'offline');
+  await prepare(page);
+  await page.keyboard.press('Escape');
+
+  const heic = await readFile(new URL('../tests/fixtures/portrait-small.heic', import.meta.url));
+  await addFiles(page, [
+    { name: 'wide.png', mimeType: 'image/png', buffer: quadrants() },
+    { name: 'portrait.heic', mimeType: 'image/heic', buffer: heic },
+    { name: 'tall.png', mimeType: 'image/png', buffer: quadrants(120, 300) },
+  ]);
+  await waitReady(page, 3);
+  await selectDevice(page, 'Xteink X3', 'xteink-x3');
+  await page.getByTestId('output-mode').selectOption('crosspoint-sleep');
+  await page.getByRole('radio', { name: 'Fit', exact: true }).check({ force: true });
+  await page.getByTestId('auto-tone').uncheck();
+  await page.locator('#tone-contrast').fill('25');
+  await page.getByRole('textbox', { name: 'File name for wide.png', exact: true }).fill('first-night');
+
+  const sourceNames = ['wide.png', 'portrait.heic', 'tall.png'];
+  const crops: Array<string | null> = [];
+  for (const [index, direction] of ['ArrowLeft', 'ArrowRight', 'ArrowDown'].entries()) {
+    const name = sourceNames[index]!;
+    await page.getByRole('button', { name: `Select ${name}`, exact: true }).click();
+    if (index === 1) await page.getByRole('button', { name: 'Rotate right', exact: true }).click();
+    await expect(page.getByRole('img', { name: `Preview of ${name} at 528 × 792 px`, exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Crop', exact: true }).click();
+    const region = page.getByTestId('crop-rect');
+    const initial = await region.getAttribute('style');
+    for (let step = 0; step < 4; step++) await region.press(direction);
+    const crop = await region.getAttribute('style');
+    expect(crop).not.toBe(initial);
+    crops.push(crop);
+    await page.getByTestId('crop-apply').click();
+  }
+  await page.getByRole('radio', { name: 'This image only', exact: true }).check({ force: true });
+  await page.getByRole('radio', { name: 'Fill', exact: true }).check({ force: true });
+  await page.getByLabel('Invert', { exact: true }).check();
+  await page.locator('#zoom').fill('1.5');
+
+  const batchPixels = async (tab: Page) => {
+    const [download] = await Promise.all([tab.waitForEvent('download'), tab.getByTestId('download-all').click()]);
+    expect(download.suggestedFilename()).toBe('inkdoze-xteink-x3-sleep.zip');
+    const files = readZip(await downloadBytes(download));
+    expect(files.map(({ name }) => name)).toEqual(['.sleep/first-night.bmp', '.sleep/portrait.bmp', '.sleep/tall.bmp']);
+    return files.map(({ data, name }) => {
+      const bmp = parseBmp(data);
+      expect([bmp.width, bmp.height, bmp.bpp], name).toEqual([528, 792, 2]);
+      const pixels = Buffer.alloc(bmp.width * bmp.height);
+      for (let y = 0; y < bmp.height; y++) {
+        for (let x = 0; x < bmp.width; x++) pixels[y * bmp.width + x] = bmpPixel(data, bmp, x, y);
+      }
+      return { name, pixels };
+    });
+  };
+
+  const before = await batchPixels(page);
+  const draft = await openDraft(page);
+  await draft.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(draft.getByRole('status')).toHaveText('Draft saved.');
+  await page.keyboard.press('Escape');
+  // Change the reader remembered by the ordinary startup so restoration must select X3 itself.
+  await selectDevice(page, 'Xteink X4', 'xteink-x4');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('inkdoze.device'))).toBe('xteink-x4');
+  const url = page.url();
+  await page.close();
+  await context.setOffline(true);
+
+  const reopened = await context.newPage();
+  await open(reopened, url);
+  await expect(reopened.locator('.file-item')).toHaveCount(0);
+  await expect(reopened.locator('input[name="device"][value="xteink-x4"]')).toBeChecked();
+  await expect(reopened.getByTestId('output-mode')).toHaveValue('standard');
+  const saved = await openDraft(reopened);
+  await saved.getByRole('button', { name: 'Restore draft', exact: true }).click();
+  await expect(saved.getByRole('status')).toHaveText('Draft restored.');
+  await reopened.keyboard.press('Escape');
+  await waitReady(reopened, 3);
+  const restoredOrder = await reopened.locator('.file-item .thumb').evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')));
+  expect(restoredOrder).toEqual(sourceNames.map((name) => `Select ${name}`));
+  await expect(reopened.locator('.file-item .name-input').nth(0)).toHaveValue('first-night');
+  await expect(reopened.locator('.file-item .name-input').nth(1)).toHaveValue('portrait');
+  await expect(reopened.locator('.file-item .name-input').nth(2)).toHaveValue('tall');
+  await expect(reopened.getByRole('button', { name: 'Select tall.png', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(reopened.locator('input[name="device"][value="xteink-x3"]')).toBeChecked();
+  await expect(reopened.getByTestId('output-mode')).toHaveValue('crosspoint-sleep');
+  await expect(reopened.getByRole('radio', { name: 'This image only', exact: true })).toBeChecked();
+  await expect(reopened.getByRole('radio', { name: 'Fill', exact: true })).toBeChecked();
+  await expect(reopened.getByLabel('Invert', { exact: true })).toBeChecked();
+  await expect(reopened.locator('#zoom')).toHaveValue('1.5');
+  await expect(reopened.getByTestId('auto-tone')).not.toBeChecked();
+  await expect(reopened.locator('#tone-contrast')).toHaveValue('25');
+  for (const [index, output] of (await batchPixels(reopened)).entries()) {
+    expect(output.pixels.equals(before[index]!.pixels), output.name).toBe(true);
+  }
+
+  for (const [index, name] of sourceNames.entries()) {
+    await reopened.getByRole('button', { name: `Select ${name}`, exact: true }).click();
+    await expect(reopened.getByRole('img', { name: `Preview of ${name} at 528 × 792 px`, exact: true })).toBeVisible();
+    await reopened.getByRole('button', { name: 'Crop', exact: true }).click();
+    await expect(reopened.getByTestId('crop-rect')).toHaveAttribute('style', crops[index]!);
+    await reopened.keyboard.press('Escape');
+  }
+  await reopened.getByRole('radio', { name: 'All images', exact: true }).check({ force: true });
+  await expect(reopened.getByRole('radio', { name: 'Fit', exact: true })).toBeChecked();
+  await expect(reopened.getByLabel('Invert', { exact: true })).not.toBeChecked();
 });
 
 test('applies a saved processing profile to a new batch after reopening offline', async ({ page, context }) => {

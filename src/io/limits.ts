@@ -3,6 +3,8 @@ export const LIMITS = {
   maxFiles: 40,
   /** Raw file size before decoding. */
   maxFileBytes: 40 * 1024 * 1024,
+  /** Total size of the original files in the local draft. */
+  maxDraftBytes: 100 * 1024 * 1024,
   /** Decoded pixels per input image (width × height), checked from the header before decoding. */
   maxInputPixels: 40_000_000,
   /** Longest side of a decoded input image. */
