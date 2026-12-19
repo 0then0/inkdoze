@@ -82,9 +82,9 @@ describe('catalog data', () => {
     for (const m of Object.values(INSTALL_METHODS)) expect(m.formats).not.toContain('pxc');
   });
 
-  it('only offers the screen-sized CrossPoint BMP export for Xteink X3 and X4', () => {
+  it('only offers the screen-sized CrossPoint BMP export for Xteink X3, X4, X4 Classic and X4 Pro', () => {
     const devices = DEVICES.filter((d) => d.install.includes('crosspoint-sleep'));
-    expect(devices.map((d) => d.id).sort()).toEqual(['xteink-x3', 'xteink-x4']);
+    expect(devices.map((d) => d.id).sort()).toEqual(['xteink-x3', 'xteink-x4', 'xteink-x4-classic', 'xteink-x4-pro']);
     expect(INSTALL_METHODS['crosspoint-sleep']).toMatchObject({
       software: 'CrossPoint 2.0.0',
       formats: ['bmp2'],

@@ -58,7 +58,7 @@ The sleep screen follows the most recently opened book. Display Cover availabili
 
 ## CrossPoint full-screen sleep image
 
-1. Select **Xteink X3** or **Xteink X4** and choose **CrossPoint full-screen sleep image**. Check the preview and adjust the framing, tone or dithering as needed.
+1. Select your Xteink model (**X3**, **X4**, **X4 Pro** or **X4 Classic (X4C)**) and choose **CrossPoint full-screen sleep image**. Check the preview and adjust the framing, tone or dithering as needed.
 2. Choose **Download sleep.bmp** and copy the file to the root of the SD card. For a batch, choose **Download sleep ZIP** and extract it to the root so the BMPs are directly inside `.sleep/`.
 3. On CrossPoint 2.0.0, open **Settings › Display › Sleep Screen** and select **Custom**. Set **Sleep Screen Cover Filter** to **None** to display all four shades.
 

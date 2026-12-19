@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- CrossPoint full-screen sleep image export for Xteink X4 Pro and X4 Classic (X4C) as a 480×800 2-bit `sleep.bmp` or a ZIP with images in `.sleep/`.
+
 ## [0.9.0] - 2026-12-12
 
 ### Added

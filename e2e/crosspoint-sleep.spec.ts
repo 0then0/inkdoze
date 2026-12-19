@@ -84,6 +84,41 @@ test('saves the full-screen settings while an oversized standard export is confi
   await expect(page.getByTestId('custom-height')).toHaveValue('8192');
 });
 
+for (const { model, deviceId, stock } of [
+  { model: 'X4 Pro', deviceId: 'xteink-x4-pro', stock: 'xteink-stock-official' },
+  { model: 'X4 Classic', deviceId: 'xteink-x4-classic', stock: 'xteink-stock-community' },
+]) {
+  test(`${model} exports sleep.bmp and a two-image .sleep ZIP, then switches to stock firmware`, async ({ page }) => {
+    await selectDevice(page, model, deviceId);
+    await page.getByTestId('output-mode').selectOption('crosspoint-sleep');
+    await addFiles(page, [png('swatches.png', swatches(480, 800))]);
+    await waitReady(page, 1);
+    await page.getByTestId('auto-tone').uncheck();
+
+    const single = await downloadFile(page, 'Download sleep.bmp');
+    expect(single.name).toBe('sleep.bmp');
+    const header = expectSleepBmp(single.bytes, 480, 800);
+    expect(SHADES.map((_, i) => bmpPixel(single.bytes, header, 60 + i * 120, 200))).toEqual(SHADES);
+
+    await addFiles(page, [png('square.png', swatches(320, 320))]);
+    await waitReady(page, 2);
+    const batch = await downloadFile(page, 'Download sleep ZIP');
+    expect(batch.name).toBe(`inkdoze-${deviceId}-sleep.zip`);
+    const files = readZip(batch.bytes);
+    expect(files.map(({ name }) => name)).toEqual(['.sleep/swatches.bmp', '.sleep/square.bmp']);
+    for (const { data } of files) expectSleepBmp(data, 480, 800);
+    expect(files[0]!.data.equals(single.bytes)).toBe(true);
+
+    await page.getByTestId('open-install').click();
+    await page.getByRole('radio', { name: 'Xteink stock firmware', exact: true }).press('Space');
+    await expect(page.getByTestId('install-method')).toHaveAttribute('data-method', stock);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('output-mode')).toHaveValue('standard');
+    const image = await downloadFile(page, 'Download image');
+    expect(parseBmp(image.bytes)).toMatchObject({ width: 480, height: 800, bpp: 24 });
+  });
+}
+
 for (const { model, width, height } of DISPLAYS) {
   const deviceId = `xteink-${model.toLowerCase()}`;
 

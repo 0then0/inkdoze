@@ -29,7 +29,7 @@ const xteink = brand('Xteink', [
     h: 800,
     aliases: ['x4c', 'x4 classic'],
     sources: [SRC.freeinkX4C, SRC.freeinkBoard],
-    install: ['crosspoint', 'xteink-stock-community', 'crosspoint-overlay'],
+    install: ['crosspoint', 'xteink-stock-community', 'crosspoint-overlay', CROSSPOINT_SLEEP_METHOD],
   },
   {
     id: 'xteink-x4-pro',
@@ -40,7 +40,7 @@ const xteink = brand('Xteink', [
     h: 800,
     aliases: ['x4pro', 'x4 pro touch'],
     sources: [SRC.freeinkX4Pro, SRC.freeinkBoard],
-    install: ['crosspoint', 'xteink-stock-official', 'crosspoint-overlay'],
+    install: ['crosspoint', 'xteink-stock-official', 'crosspoint-overlay', CROSSPOINT_SLEEP_METHOD],
   },
   {
     id: 'xteink-x3',
