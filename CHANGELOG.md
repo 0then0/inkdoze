@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-19
+
 ### Added
 
 - CrossPoint full-screen sleep image export for Xteink X4 Pro and X4 Classic (X4C) as a 480×800 2-bit `sleep.bmp` or a ZIP with images in `.sleep/`.
@@ -100,7 +102,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - CI with catalog validation, type checks, lint, unit tests, production build and Playwright tests.
 - GitHub Pages deployment after CI passes on `main`.
 
-[Unreleased]: https://github.com/0then0/inkdoze/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/0then0/inkdoze/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/0then0/inkdoze/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/0then0/inkdoze/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/0then0/inkdoze/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/0then0/inkdoze/compare/v0.6.1...v0.7.0
