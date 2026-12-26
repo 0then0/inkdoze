@@ -6,9 +6,11 @@ The preview and downloaded image share the same renderer. Use the **Simulate e-i
 
 InkDoze reads PNG, JPEG, WebP and supported still HEIC files. It detects the format from the file contents and checks dimensions before decoding. [File probing](../src/io/probe.ts)
 
-- A batch can contain up to 40 images.
-- Each input can be up to 40 MiB and 40 million decoded pixels, with a maximum side length of 16,384 pixels.
+- A batch can contain up to 100 images.
+- Each input can be up to 100 MiB and 40 million decoded pixels, with a maximum side length of 16,384 pixels.
 - An output can be up to 8,192 pixels per side and 33,554,432 pixels in total.
+
+Import checks each image and creates a thumbnail, then releases the temporary full-size bitmap. Preview, crop and export decode the original on demand. The worker keeps up to three recently used bitmaps with a combined budget of 64 MiB at four bytes per pixel. Larger images are released after drawing. The budget excludes in-flight operations, thumbnails, the HEIC decoder and ZIP output. Local drafts still have a separate 100 MiB limit for all originals combined.
 
 Firmware can impose stricter limits. See the **How to install** panel for the selected device and method. [App limits](../src/io/limits.ts)
 

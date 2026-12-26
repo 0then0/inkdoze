@@ -1,8 +1,8 @@
 export const LIMITS = {
   /** Files accepted per batch. */
-  maxFiles: 40,
+  maxFiles: 100,
   /** Raw file size before decoding. */
-  maxFileBytes: 40 * 1024 * 1024,
+  maxFileBytes: 100 * 1024 * 1024,
   /** Total size of the original files in the local draft. */
   maxDraftBytes: 100 * 1024 * 1024,
   /** Decoded pixels per input image (width × height), checked from the header before decoding. */
@@ -13,6 +13,9 @@ export const LIMITS = {
   maxOutputSide: 8192,
   /** Output pixels per image. */
   maxOutputPixels: 33_554_432,
+  /** Retained source rasters, estimated at four bytes per pixel. */
+  maxCachedBitmaps: 3,
+  maxCachedBytes: 64 * 1024 * 1024,
   /** Concurrent decode/encode jobs. */
   concurrency: 2,
   /** Idle time after which the WebAssembly HEIC decoder is shut down to return its memory. */

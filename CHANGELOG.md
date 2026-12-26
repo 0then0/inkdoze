@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Import up to 100 images of up to 100 MiB each. Preview and export now decode originals on demand with a bounded bitmap cache.
+
 ### Added
 
 - Transparent 1072×1448 PNG overlays for Kobo Clara BW with Nickel Screensaver v1.3.1. Batch ZIPs extract directly into `.adds/screensaver/` at the root of the reader.

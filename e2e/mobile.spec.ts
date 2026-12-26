@@ -160,3 +160,55 @@ test('short phone: a ready EPUB leaves keyboard focus visible in the workspace',
   await expect(crop).toBeFocused();
   await expect.poll(() => receivesPointerAtCenter(crop)).toBe(true);
 });
+
+test('phone: a full batch releases unused bitmaps and reopens evicted PNGs', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('inkdoze.locale', 'en'));
+  const started = page.waitForEvent('worker');
+  await page.goto('./');
+  const worker = await started;
+  // Track actual native source bitmaps. ImageBitmap.close() resets their dimensions.
+  const bitmaps = await worker.evaluateHandle(() => {
+    const sources: ImageBitmap[] = [];
+    globalThis.createImageBitmap = new Proxy(globalThis.createImageBitmap, {
+      async apply(target, receiver, args) {
+        const bitmap = await Reflect.apply(target, receiver, args);
+        sources.push(bitmap);
+        return bitmap;
+      },
+    });
+    return sources;
+  });
+  const retained = () => bitmaps.evaluate((sources) => sources.filter((b) => b.width > 0).length);
+  await page.getByTestId('output-mode').selectOption('crosspoint-overlay');
+  const firstImage = makePng(120, 200, () => [0, 0, 0, 128]);
+  const otherImage = quadrants(240, 400);
+  await addFiles(page, Array.from({ length: 100 }, (_, i) => ({
+    name: `img${i}.png`, mimeType: 'image/png', buffer: i === 0 ? firstImage : otherImage,
+  })));
+  await waitReady(page, 100);
+  const download = page.getByTestId('download-one');
+  await expect(download).toBeEnabled();
+  const firstCached = () => bitmaps.evaluate((sources) => sources.some((b) => b.width === 120));
+  expect(await firstCached()).toBe(true);
+  expect(await retained()).toBeLessThanOrEqual(3);
+  const initial = await bitmaps.evaluate((sources) => sources.length);
+  const [first] = await Promise.all([page.waitForEvent('download'), download.tap()]);
+  expect(await bitmaps.evaluate((sources) => sources.length)).toBe(initial);
+  for (const i of [99, 70, 50]) {
+    await page.getByRole('button', { name: `Select img${i}.png`, exact: true }).tap();
+    await expect(download).toBeEnabled();
+    expect(await retained()).toBeLessThanOrEqual(3);
+  }
+  expect(await firstCached()).toBe(false);
+  await page.getByRole('button', { name: 'Select img0.png', exact: true }).tap();
+  await expect(download).toBeEnabled();
+  expect(await firstCached()).toBe(true);
+  expect(await retained()).toBeLessThanOrEqual(3);
+  const [again] = await Promise.all([page.waitForEvent('download'), download.tap()]);
+  const bytes = await downloadBytes(again);
+  expect(bytes.equals(await downloadBytes(first))).toBe(true);
+  const image = await decodeInPage(page, bytes, 'image/png', [[240, 400]]);
+  expect(image.at(240, 400)[3]).toBe(128);
+  await page.getByRole('button', { name: 'Remove all', exact: true }).tap();
+  await expect.poll(retained).toBe(0);
+});

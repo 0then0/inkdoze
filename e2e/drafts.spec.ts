@@ -108,6 +108,20 @@ test('saves explicitly, confirms replacement and restores or deletes the draft o
   await expect(dialog.getByRole('status')).toHaveText(empty);
 });
 
+test('accepts a 100 MiB original and rejects one extra byte before decoding', async ({ page }, info) => {
+  const size = 100 * 1024 * 1024;
+  const exact = info.outputPath('exact.png');
+  const over = info.outputPath('over.png');
+  const padded = pngWithPadding(size);
+  await writeFile(exact, padded);
+  await writeFile(over, padded);
+  await writeFile(over, new Uint8Array(1), { flag: 'a' });
+  await page.getByTestId('file-input').setInputFiles([exact, over]);
+  await waitReady(page, 1);
+  await expect(page.locator('.file-item[data-status="error"]')).toContainText('File is larger than 100 MiB.');
+  await expect(page.locator('.file-item[data-status="ready"]')).toContainText('64 × 48');
+});
+
 test('enforces the application limit on total original bytes and keeps the previous draft', async ({ page }, info) => {
   await saveOriginal(page);
   const padded = pngWithPadding(Math.floor(LIMITS.maxDraftBytes / 3) + 1);

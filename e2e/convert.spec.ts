@@ -314,9 +314,10 @@ test.describe('single image', () => {
     const tiny = quadrants(4, 2);
     await addFiles(
       page,
-      Array.from({ length: 42 }, (_, i) => png(`t${i}.png`, tiny)),
+      Array.from({ length: 102 }, (_, i) => png(`t${i}.png`, tiny)),
     );
-    await expect(page.locator('.file-item')).toHaveCount(40);
+    await expect(page.locator('.file-item')).toHaveCount(100);
+    await waitReady(page, 100);
     await expect(page.locator('.files-panel .callout.warn')).toContainText('2 skipped');
   });
 });
