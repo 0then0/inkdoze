@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-26
+
 ### Changed
 
 - Import up to 100 images of up to 100 MiB each. Preview and export now decode originals on demand with a bounded bitmap cache.
@@ -110,7 +112,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - CI with catalog validation, type checks, lint, unit tests, production build and Playwright tests.
 - GitHub Pages deployment after CI passes on `main`.
 
-[Unreleased]: https://github.com/0then0/inkdoze/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/0then0/inkdoze/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/0then0/inkdoze/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/0then0/inkdoze/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/0then0/inkdoze/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/0then0/inkdoze/compare/v0.7.0...v0.8.0
