@@ -137,6 +137,16 @@ export const SRC = {
     title: 'How-To Geek: set a book cover as your Kindle screensaver',
     url: 'https://www.howtogeek.com/724066/how-to-set-a-book-cover-as-your-kindle-screensaver/',
   },
+  nickelGuide: {
+    kind: 'firmware',
+    title: 'Nickel Screensaver v1.3.1 README',
+    url: 'https://github.com/redphx/nickel-screensaver/blob/v1.3.1/README.md',
+  },
+  nickelRenderer: {
+    kind: 'firmware',
+    title: 'Nickel Screensaver v1.3.1 screensaver.cc',
+    url: 'https://github.com/redphx/nickel-screensaver/blob/v1.3.1/src/screensaver.cc',
+  },
   koboScreensaverFolder: {
     kind: 'secondary',
     title: 'The eBook Reader: custom screensavers on Kobo eReaders (tested on Sage, firmware 4.37.21586)',

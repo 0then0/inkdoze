@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Device, InstallMethod, OutputFormat } from '../catalog/types.ts';
-import { CROSSPOINT_OVERLAY_METHOD, CROSSPOINT_SLEEP_METHOD } from '../catalog/install.ts';
+import { CROSSPOINT_SLEEP_METHOD, isOverlayMode } from '../catalog/install.ts';
 import { FORMATS, resolveFormat, selectableFormats } from '../formats/registry.ts';
 import { useI18n } from '../i18n/index.ts';
 import type { TextKey } from '../i18n/keys.ts';
@@ -83,7 +83,7 @@ function Radios<T extends string | number>(props: {
 export function SettingsPanel({ settings: s, scope, selected, device, method, outputMode, previewControls, onClose, dispatch }: Props) {
   const { t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
-  const overlay = outputMode === CROSSPOINT_OVERLAY_METHOD;
+  const overlay = isOverlayMode(outputMode);
   const sleep = outputMode === CROSSPOINT_SLEEP_METHOD;
   const set = (patch: Partial<OutputSettings>) => dispatch({ type: 'setSettings', patch });
   const format: OutputFormat = resolveFormat(s.format, method);

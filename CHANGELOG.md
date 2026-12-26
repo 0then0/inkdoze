@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Transparent 1072×1448 PNG overlays for Kobo Clara BW with Nickel Screensaver v1.3.1. Batch ZIPs extract directly into `.adds/screensaver/` at the root of the reader.
+
 ## [0.10.0] - 2026-12-19
 
 ### Added

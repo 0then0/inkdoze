@@ -1,5 +1,5 @@
 import { getDevice } from '../catalog/index.ts';
-import { CROSSPOINT_OVERLAY_METHOD } from '../catalog/install.ts';
+import { isOverlayMode, type OverlayMode } from '../catalog/install.ts';
 import { selectableFormats } from '../formats/registry.ts';
 import { LIMITS } from '../io/limits.ts';
 import { isOneOf, isRecord, readOutputSettings } from '../pipeline/settings.ts';
@@ -17,11 +17,11 @@ const PROFILE_STORE = 'profiles';
 const CURRENT_RECORD = 'current';
 const STANDARD_FORMATS = ['auto', ...selectableFormats(undefined)] as const;
 
-export type ProfileContext = Pick<AppState, 'deviceId'> & { outputMode: 'standard' | typeof CROSSPOINT_OVERLAY_METHOD };
+export type ProfileContext = Pick<AppState, 'deviceId'> & { outputMode: 'standard' | OverlayMode };
 
 export type ProfileData = { name: string; deviceId: ProfileContext['deviceId'] } & (
   | { outputMode: 'standard'; settings: OutputSettings }
-  | { outputMode: typeof CROSSPOINT_OVERLAY_METHOD; settings: Pick<OutputSettings, 'fit'> }
+  | { outputMode: OverlayMode; settings: Pick<OutputSettings, 'fit'> }
 );
 export type ProcessingProfile = ProfileData & { id: string };
 
@@ -46,7 +46,7 @@ type ChangeResult = { profiles: ProcessingProfile[]; selectedId: string }
 
 /** Full-screen sleep exports share the standard image processing profiles. */
 export function profileMode(outputMode: OutputMode): ProfileContext['outputMode'] {
-  return outputMode === CROSSPOINT_OVERLAY_METHOD ? outputMode : 'standard';
+  return isOverlayMode(outputMode) ? outputMode : 'standard';
 }
 
 export function sameProfileContext(a: ProfileContext, b: ProfileContext): boolean {
@@ -81,11 +81,11 @@ function readProfileData(value: Record<string, unknown>, source: 'record' | 'fil
   if (deviceId !== null && typeof deviceId !== 'string') return { error: 'model' };
   const device = deviceId === null ? undefined : getDevice(deviceId);
   if (deviceId !== null && !device) return { error: 'model' };
-  if (outputMode !== 'standard' && (outputMode !== CROSSPOINT_OVERLAY_METHOD || !device?.install.includes(outputMode))) return { error: 'mode' };
+  if (outputMode !== 'standard' && (!isOverlayMode(outputMode) || !device?.install.includes(outputMode))) return { error: 'mode' };
   if (!isRecord(settings)) return { error: 'settings' };
 
   let profile: ProfileData;
-  if (outputMode === CROSSPOINT_OVERLAY_METHOD) {
+  if (isOverlayMode(outputMode)) {
     const { fit } = settings;
     if (!isOneOf(fit, ['fit', 'fill', 'stretch'] as const)) return { error: 'settings' };
     profile = { name, deviceId, outputMode, settings: { fit } };

@@ -1,6 +1,6 @@
 import { SRC, bigmeProduct, booxProduct, koboProduct, mobileread, onyxRuProduct, pocketbookProduct, secondary, tolinoProduct } from './sources.ts';
 import { brand } from './define.ts';
-import { CROSSPOINT_SLEEP_METHOD, type InstallMethodId } from './install.ts';
+import { CROSSPOINT_SLEEP_METHOD, NICKEL_SCREENSAVER_METHOD, type InstallMethodId } from './install.ts';
 import { BOOX_RUSSIA } from './devices-boox-ru.ts';
 import { OTHER_BRANDS } from './devices-other.ts';
 import type { Device } from './types.ts';
@@ -200,7 +200,7 @@ const kobo = brand('Kobo', [
   { id: 'kobo-libra-2', model: 'Libra 2', generation: 'Libra 2 (2021)', year: 2021, w: 1264, h: 1680, aliases: ['n418'], sources: [SRC.kccProfiles], install: KOBO },
   { id: 'kobo-clara-2e', model: 'Clara 2E', generation: 'Clara 2E (2022)', year: 2022, w: 1072, h: 1448, aliases: ['n506'], sources: [SRC.kccProfiles], install: KOBO },
   { id: 'kobo-elipsa-2e', model: 'Elipsa 2E', generation: 'Elipsa 2E (2023)', year: 2023, w: 1404, h: 1872, aliases: ['n605'], sources: [koboProduct('kobo-elipsa-2e', 'Elipsa 2E')], install: KOBO },
-  { id: 'kobo-clara-bw', model: 'Clara BW', generation: 'Clara BW (2024)', year: 2024, w: 1072, h: 1448, aliases: ['n365'], sources: [koboProduct('kobo-clara-bw', 'Clara BW')], install: KOBO },
+  { id: 'kobo-clara-bw', model: 'Clara BW', generation: 'Clara BW (2024)', year: 2024, w: 1072, h: 1448, aliases: ['n365'], sources: [koboProduct('kobo-clara-bw', 'Clara BW')], install: [...KOBO, NICKEL_SCREENSAVER_METHOD] },
   { id: 'kobo-clara-colour', model: 'Clara Colour', generation: 'Clara Colour (2024)', year: 2024, w: 1072, h: 1448, color: true, aliases: ['clara color', 'n367'], sources: [koboProduct('kobo-clara-colour', 'Clara Colour')], install: KOBO },
   { id: 'kobo-libra-colour', model: 'Libra Colour', generation: 'Libra Colour (2024)', year: 2024, w: 1264, h: 1680, color: true, aliases: ['libra color', 'n428'], sources: [koboProduct('kobo-libra-colour', 'Libra Colour')], install: KOBO },
 

@@ -1,4 +1,4 @@
-import { CROSSPOINT_OVERLAY_METHOD, CROSSPOINT_SLEEP_METHOD } from '../catalog/install.ts';
+import { CROSSPOINT_SLEEP_METHOD, isOverlayMode, NICKEL_SCREENSAVER_METHOD } from '../catalog/install.ts';
 import { useI18n } from '../i18n/index.ts';
 import { Icon } from './Icon.tsx';
 import { Rich } from './InstallGuide.tsx';
@@ -34,10 +34,11 @@ export function DownloadPanel({
   onMode, onInstall, onOne, onEpub, onAll, onCancel,
 }: Props) {
   const { t } = useI18n();
-  const overlay = outputMode === CROSSPOINT_OVERLAY_METHOD;
+  const overlay = isOverlayMode(outputMode);
   const sleep = outputMode === CROSSPOINT_SLEEP_METHOD;
   const busy = progress !== null;
-  const modeHint = !summary && (overlay ? 'overlay.backgroundHint' : sleep ? 'sleep.modeHint' : null);
+  const nickel = outputMode === NICKEL_SCREENSAVER_METHOD;
+  const modeHint = nickel ? 'nickel.required' : !summary && (overlay ? 'overlay.backgroundHint' : sleep ? 'sleep.modeHint' : null);
   return (
     <section class="panel download-panel" aria-labelledby="download-title" data-ready={readyCount > 0 ? 'true' : undefined}>
       <h2 id="download-title">{t('settings.title')}</h2>
@@ -93,7 +94,7 @@ export function DownloadPanel({
           <Icon name="download" />
           {t(overlay ? 'overlay.download' : sleep ? 'sleep.download' : 'download.one')}
         </button>
-        {readyCount > (sleep ? 1 : 0) && (
+        {readyCount > (sleep || nickel ? 1 : 0) && (
           <button type="button" class="button" disabled={busy} onClick={onAll} data-testid="download-all">
             <Icon name="download" />
             {overlay ? t('overlay.downloadZip') : sleep ? t('sleep.downloadZip') : readyCount > 1 ? t('download.all', { count: readyCount }) : t('download.allOne')}

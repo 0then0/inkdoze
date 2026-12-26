@@ -1,6 +1,6 @@
 import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { addFiles, closeProfiles, decodeInPage, downloadBytes, expectGray, makePng, openManual, openProfiles, readZip, saveProfile, waitPreview, waitReady, type Rgba } from './helpers.ts';
+import { addFiles, closeProfiles, decodeInPage, downloadBytes, expectGray, makePng, openDraft, openManual, openProfiles, readZip, saveProfile, selectDevice, waitPreview, waitReady, type Rgba } from './helpers.ts';
 
 type PreviewTestWindow = Window & { testPngs: Map<string, Blob> };
 
@@ -308,4 +308,92 @@ test('cancelling the overlay export discards the worker result', async ({ page }
   await page.evaluate(() => new Promise<void>((done) => document.dispatchEvent(new CustomEvent('resume-worker-export', { detail: done }))));
   await downloadOne(page);
   expect(downloads).toEqual(['sleep-overlay.png']);
+});
+
+test('Clara BW exports Nickel PNGs at 1:1, then returns to the stock JPEG method', async ({ page }) => {
+  await selectDevice(page, 'Clara BW', 'kobo-clara-bw');
+  const frame = (alpha: number) => makePng(1072, 1448, (x, y) => {
+    if (x < 32 || x >= 1040 || y < 32 || y >= 1416) return [160, 40, 20, 255];
+    return [0, 0, 0, y < 120 ? alpha : 0];
+  });
+  const first = { name: 'Frame.png', mimeType: 'image/png', buffer: frame(128) };
+  await addFiles(page, [first]);
+  await waitReady(page, 1);
+  const mode = page.getByTestId('output-mode');
+  await mode.selectOption('nickel-screensaver');
+  await expect(page.locator('#output-mode-hint')).toContainText('Nickel Screensaver v1.3.1');
+  await expect(page.getByTestId('overlay-preview-image')).toBeVisible();
+  await expectAlignedPreview(page);
+  await expect(page.locator('#overlay-preview-note')).not.toContainText('CrossPoint');
+  await expect(page.locator('#tone-brightness, #format, [name="levels"], [name="dither"]')).toHaveCount(0);
+  await expect(page.getByTestId('download-all')).toHaveCount(0);
+  const checkFrame = (bytes: Buffer, alpha: number) => {
+    const png = decodeRgbaPng(bytes);
+    expect([png.width, png.height]).toEqual([1072, 1448]);
+    expect(png.at(536, 724)[3]).toBe(0);
+    expect(png.at(536, 32)[3]).toBe(alpha);
+    expect(png.at(536, 31)).toEqual([160, 40, 20, 255]);
+  };
+  const single = await downloadOne(page);
+  expect(single.name).toBe('Frame.png');
+  checkFrame(single.bytes, 128);
+
+  await addFiles(page, [{ ...first, name: 'frame.PNG', buffer: frame(64) }]);
+  await waitReady(page, 2);
+  const [zip] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-all').click()]);
+  const entries = readZip(await downloadBytes(zip));
+  expect(entries.map((file) => file.name)).toEqual(['.adds/screensaver/Frame.png', '.adds/screensaver/frame-2.png']);
+  checkFrame(entries[0]!.data, 128);
+  checkFrame(entries[1]!.data, 64);
+
+  await page.getByTestId('open-install').click();
+  const guide = page.getByTestId('install-method');
+  await expect(guide).toHaveAttribute('data-method', 'nickel-screensaver');
+  await expect(guide).toContainText('.adds/screensaver/');
+  await expect(guide).toContainText('.kobo/screensaver/');
+  await page.getByRole('radio', { name: 'Kobo firmware: screensaver folder', exact: true }).press('Space');
+  await page.keyboard.press('Escape');
+  await expect(mode).toHaveValue('standard');
+  const stock = await downloadOne(page);
+  expect(stock.name).toBe('Frame.jpg');
+  const jpeg = await decodeInPage(page, stock.bytes, 'image/jpeg', [[536, 724]]);
+  expect(jpeg.at(536, 724)[3]).toBe(255);
+});
+
+test('Nickel framing profiles and drafts survive reload and stay scoped to Clara BW', async ({ page }) => {
+  await selectDevice(page, 'Clara BW', 'kobo-clara-bw');
+  await addFiles(page, [fixture([0, 0, 0, 0])]);
+  await waitReady(page, 1);
+  const mode = page.getByTestId('output-mode');
+  await mode.selectOption('nickel-screensaver');
+  const fit = page.getByRole('radio', { name: 'Fit', exact: true });
+  await fit.check({ force: true });
+  await saveProfile(page, 'Frame');
+  await closeProfiles(page);
+  await page.getByRole('radio', { name: 'Stretch', exact: true }).check({ force: true });
+  const draft = await openDraft(page);
+  await draft.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(draft.getByRole('status')).toHaveText('Draft saved.');
+  await page.keyboard.press('Escape');
+  await selectDevice(page, 'Xteink X4', 'xteink-x4');
+  await expect(mode).toHaveValue('standard');
+  await expect(mode.locator('option[value="nickel-screensaver"]')).toHaveCount(0);
+
+  await page.reload();
+  await openDraft(page);
+  await draft.getByRole('button', { name: 'Restore draft', exact: true }).click();
+  await expect(draft.getByRole('status')).toHaveText('Draft restored.');
+  await page.keyboard.press('Escape');
+  await expect(mode).toHaveValue('nickel-screensaver');
+  await waitPreview(page, '1072 × 1448');
+  await openManual(page);
+  await expect(page.getByRole('radio', { name: 'Stretch', exact: true })).toBeChecked();
+  const profiles = await openProfiles(page);
+  await profiles.getByRole('combobox').selectOption({ label: 'Frame' });
+  await profiles.getByRole('button', { name: 'Apply profile', exact: true }).click();
+  await closeProfiles(page);
+  await expect(fit).toBeChecked();
+  const png = decodeRgbaPng((await downloadOne(page)).bytes);
+  expect(png.at(950, 10)[3]).toBe(0);
+  expect(png.at(950, 724)[3]).toBe(255);
 });

@@ -1,6 +1,6 @@
 const MAX_BASE = 100;
 // CrossPoint 2.0.0 reads each sleep filename into a 256-byte, null-terminated buffer.
-const CROSSPOINT_MAX_FILENAME_BYTES = 255;
+const MAX_FILENAME_BYTES = 255;
 const WINDOWS_RESERVED_STEM = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i;
 
 /** Turn user input or an original file name into a safe base name without extension. */
@@ -39,7 +39,7 @@ export function uniqueNames(names: string[], key = (name: string) => name.toLowe
 
 /** Build entry paths for a CrossPoint overlay ZIP from the original filenames. */
 export function overlayZipNames(fileNames: string[]): string[] {
-  return crosspointZipNames(fileNames.map(stripExtension), '.sleep-overlay', '.png');
+  return portableNames(fileNames.map(stripExtension), '.png').map((name) => `.sleep-overlay/${name}`);
 }
 
 /** Build entry paths for a CrossPoint sleep ZIP from the editable image names. */
@@ -49,14 +49,18 @@ export function sleepZipNames(baseNames: string[]): string[] {
     .normalize('NFKD')
     .replace(/\p{M}+/gu, '')
     .replace(/[^\x20-\x7e]+/g, '-'));
-  return crosspointZipNames(asciiNames, '.sleep', '.bmp');
+  return portableNames(asciiNames, '.bmp').map((name) => `.sleep/${name}`);
 }
 
-function crosspointZipNames(baseNames: string[], directory: string, extension: string): string[] {
+export function nickelPngNames(baseNames: string[]): string[] {
+  return portableNames(baseNames, '.png');
+}
+
+function portableNames(baseNames: string[], extension: string): string[] {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   const suffixLength = `-${baseNames.length}`.length;
-  const buffer = new Uint8Array(CROSSPOINT_MAX_FILENAME_BYTES - extension.length - suffixLength);
+  const buffer = new Uint8Array(MAX_FILENAME_BYTES - extension.length - suffixLength);
   const names = baseNames.map((baseName) => {
     const sanitized = sanitizeBaseName(baseName);
     const { written } = encoder.encodeInto(sanitized, buffer);
@@ -65,6 +69,5 @@ function crosspointZipNames(baseNames: string[], directory: string, extension: s
     const stem = base.split('.', 1)[0]?.trimEnd() ?? '';
     return `${WINDOWS_RESERVED_STEM.test(stem) ? 'image' : base}${extension}`;
   });
-  return uniqueNames(names, (name) => name.toLowerCase().toUpperCase().normalize('NFC'))
-    .map((name) => `${directory}/${name}`);
+  return uniqueNames(names, (name) => name.toLowerCase().toUpperCase().normalize('NFC'));
 }

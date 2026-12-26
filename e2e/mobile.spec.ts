@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addFiles, decodeInPage, downloadBytes, parseBmp, quadrants, receivesPointerAtCenter, waitPreview, waitReady } from './helpers.ts';
+import { addFiles, decodeInPage, downloadBytes, makePng, parseBmp, quadrants, receivesPointerAtCenter, selectDevice, waitPreview, waitReady } from './helpers.ts';
 
 test('phone: add, pick a device by search, download', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('inkdoze.locale', 'en'));
@@ -36,6 +36,33 @@ test('phone: add, pick a device by search, download', async ({ page }) => {
   expect([h.width, h.height]).toEqual([528, 792]);
   const d = await decodeInPage(page, bytes, 'image/bmp', [[264, 396]]);
   expect([d.width, d.height]).toEqual([528, 792]);
+});
+
+test('Nickel download buttons and long saved names fit a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => localStorage.setItem('inkdoze.locale', 'de'));
+  await page.goto('./');
+  await selectDevice(page, 'Clara BW', 'kobo-clara-bw');
+  await page.getByTestId('output-mode').selectOption('nickel-screensaver');
+  const image = {
+    name: 'Frame-'.padEnd(93, 'A') + '.png',
+    mimeType: 'image/png',
+    buffer: makePng(1072, 1448, (x, y) => [0, 0, 0, x < 32 || x >= 1040 || y < 32 || y >= 1416 ? 255 : y < 120 ? 128 : 0]),
+  };
+  await addFiles(page, [image, { ...image, name: 'second.png' }]);
+  await waitReady(page, 2);
+  await expect(page.getByTestId('download-all')).toBeVisible();
+  const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+  expect(await pageWidth()).toBeLessThanOrEqual(320);
+
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-one').tap()]);
+  await expect(page.getByTestId('download-message')).toContainText(image.name);
+  expect(await pageWidth()).toBeLessThanOrEqual(320);
+  const png = await decodeInPage(page, await downloadBytes(file), 'image/png', [[536, 724], [536, 80], [12, 724]]);
+  expect([png.width, png.height]).toEqual([1072, 1448]);
+  expect([png.at(536, 724)[3], png.at(536, 80)[3], png.at(12, 724)[3]]).toEqual([0, 128, 255]);
+  await page.getByTestId('open-install').tap();
+  await expect(page.getByTestId('install-method')).toHaveAttribute('data-method', 'nickel-screensaver');
 });
 
 test('keyboard: reach the device list, choose a model and download', async ({ page, browserName }) => {

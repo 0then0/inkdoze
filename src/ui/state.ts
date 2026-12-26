@@ -1,6 +1,6 @@
 import type { Brand } from '../catalog/types.ts';
 import { getDevice } from '../catalog/index.ts';
-import { CROSSPOINT_OVERLAY_METHOD, CROSSPOINT_SLEEP_METHOD } from '../catalog/install.ts';
+import { CROSSPOINT_OVERLAY_METHOD, CROSSPOINT_SLEEP_METHOD, NICKEL_SCREENSAVER_METHOD } from '../catalog/install.ts';
 import { DEFAULT_ADJUST, DEFAULT_SETTINGS, type Adjustments, type OutputSettings } from '../pipeline/types.ts';
 import type { TextKey } from '../i18n/keys.ts';
 import type { HeicDecoder } from '../worker/protocol.ts';
@@ -25,12 +25,13 @@ export interface ImageItem {
 }
 
 export type Scope = 'all' | 'one';
-export const CROSSPOINT_OUTPUT_MODES = [CROSSPOINT_SLEEP_METHOD, CROSSPOINT_OVERLAY_METHOD] as const;
-export type OutputMode = 'standard' | (typeof CROSSPOINT_OUTPUT_MODES)[number];
+export const DEVICE_OUTPUT_MODES = [CROSSPOINT_SLEEP_METHOD, CROSSPOINT_OVERLAY_METHOD, NICKEL_SCREENSAVER_METHOD] as const;
+export type OutputMode = 'standard' | (typeof DEVICE_OUTPUT_MODES)[number];
 
-const CROSSPOINT_SETTINGS = {
+const MODE_SETTINGS = {
   [CROSSPOINT_SLEEP_METHOD]: ['fit', 'background', 'autoTone', 'brightness', 'contrast', 'invert', 'dither'],
   [CROSSPOINT_OVERLAY_METHOD]: ['fit'],
+  [NICKEL_SCREENSAVER_METHOD]: ['fit'],
 } as const satisfies Record<Exclude<OutputMode, 'standard'>, readonly (keyof OutputSettings)[]>;
 
 export interface Workspace {
@@ -95,7 +96,7 @@ export function effectiveSettings(state: Pick<AppState, 'batch' | 'outputMode'>,
 export function hasOverrides(item: ImageItem, mode: OutputMode): boolean {
   return mode === 'standard'
     ? Object.keys(item.overrides).length > 0
-    : CROSSPOINT_SETTINGS[mode].some((key) => item.overrides[key] !== undefined);
+    : MODE_SETTINGS[mode].some((key) => item.overrides[key] !== undefined);
 }
 
 function availableMode(deviceId: string | null, mode: OutputMode): OutputMode {
@@ -137,7 +138,7 @@ export function reducer(state: AppState, action: Action): AppState {
         batch: action.id ? { ...state.batch, target: 'device' } : { ...state.batch, target: 'custom' },
       };
     case 'selectMethod': {
-      const mode = CROSSPOINT_OUTPUT_MODES.find((id) => id === action.id);
+      const mode = DEVICE_OUTPUT_MODES.find((id) => id === action.id);
       return mode
         ? { ...state, outputMode: availableMode(state.deviceId, mode) }
         : { ...state, methodId: action.id, outputMode: 'standard' };
@@ -157,7 +158,7 @@ export function reducer(state: AppState, action: Action): AppState {
       if (!sameProfileContext({ deviceId: state.deviceId, outputMode: profileMode(state.outputMode) }, profile)) return state;
       if (state.outputMode === CROSSPOINT_SLEEP_METHOD && profile.outputMode === 'standard') {
         const { settings } = profile;
-        const patch = Object.fromEntries(CROSSPOINT_SETTINGS[CROSSPOINT_SLEEP_METHOD].map((key) => [key, settings[key]]));
+        const patch = Object.fromEntries(MODE_SETTINGS[CROSSPOINT_SLEEP_METHOD].map((key) => [key, settings[key]]));
         return { ...state, batch: { ...state.batch, ...patch } };
       }
       return { ...state, batch: { ...state.batch, ...profile.settings } };
@@ -166,7 +167,7 @@ export function reducer(state: AppState, action: Action): AppState {
       return patchImage(state, action.id, (i) => {
         if (state.outputMode === 'standard') return { ...i, overrides: {} };
         const overrides = { ...i.overrides };
-        for (const key of CROSSPOINT_SETTINGS[state.outputMode]) delete overrides[key];
+        for (const key of MODE_SETTINGS[state.outputMode]) delete overrides[key];
         return { ...i, overrides };
       });
     case 'setAdjust':

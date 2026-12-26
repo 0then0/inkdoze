@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { NICKEL_SCREENSAVER_METHOD, type OverlayMode } from '../catalog/install.ts';
 import { useI18n } from '../i18n/index.ts';
 import { MAX_ZOOM, MIN_ZOOM } from '../pipeline/geometry.ts';
 import type { Adjustments, Rotation } from '../pipeline/types.ts';
@@ -18,7 +19,7 @@ interface Props {
   index: number;
   total: number;
   frame: StageFrame | null;
-  overlay: boolean;
+  overlay: OverlayMode | null;
   simulate: boolean;
   busy: boolean;
   error: string | null;
@@ -28,7 +29,8 @@ interface Props {
   onStep: (delta: number) => void;
 }
 
-type PreviewControlsProps = Pick<Props, 'item' | 'overlay' | 'simulate' | 'onAdjust'> & {
+type PreviewControlsProps = Pick<Props, 'item' | 'simulate' | 'onAdjust'> & {
+  overlay: boolean;
   onSimulate: (simulate: boolean) => void;
 };
 
@@ -125,7 +127,7 @@ export function PreviewStage({ item, index, total, frame, overlay, simulate, bus
           </div>
         )}
       </div>
-      {overlay && <p class="hint" id="overlay-preview-note">{t('overlay.previewNote')}</p>}
+      {overlay && <p class="hint" id="overlay-preview-note">{t(overlay === NICKEL_SCREENSAVER_METHOD ? 'nickel.previewNote' : 'overlay.previewNote')}</p>}
       {!overlay && simulate && <p class="hint sim-note">{t('preview.simulateNote')}</p>}
 
       <div class={`canvas-wrap${!overlay && simulate ? ' simulate' : ''}`} aria-busy={busy}>

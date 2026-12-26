@@ -23,7 +23,7 @@ function ProfileSummary({ profile }: { profile: ProfileData }) {
   const rows: Array<[TextKey, string]> = [
     ['profiles.name', profile.name],
     ['device.title', device ? `${displayName(device)} · ${generationLabel(device, tr)}` : t('device.custom')],
-    ['overlay.mode', t(profile.outputMode === 'standard' ? 'overlay.standard' : 'method.crosspoint-overlay')],
+    ['overlay.mode', t(profile.outputMode === 'standard' ? 'overlay.standard' : `method.${profile.outputMode}`)],
   ];
   if (profile.outputMode === 'standard') {
     const s = profile.settings;

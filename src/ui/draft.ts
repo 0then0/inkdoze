@@ -3,7 +3,7 @@ import { LIMITS } from '../io/limits.ts';
 import { MAX_ZOOM, MIN_CROP, MIN_ZOOM } from '../pipeline/geometry.ts';
 import { inRange, isOneOf, isRecord, readOutputSettings } from '../pipeline/settings.ts';
 import { DEFAULT_SETTINGS, type Adjustments } from '../pipeline/types.ts';
-import { CROSSPOINT_OUTPUT_MODES, type ImageItem, type Workspace } from './state.ts';
+import { DEVICE_OUTPUT_MODES, type ImageItem, type Workspace } from './state.ts';
 
 export const DRAFT_DB_NAME = 'inkdoze.draft';
 const STORE = 'draft';
@@ -53,7 +53,7 @@ function readDraft(raw: unknown): BatchDraft | null {
   const device = deviceId === null ? undefined : getDevice(deviceId);
   if (deviceId !== null && !device) return null;
   if (methodId !== null && (typeof methodId !== 'string' || !device?.install.includes(methodId))) return null;
-  if (outputMode !== 'standard' && (!isOneOf(outputMode, CROSSPOINT_OUTPUT_MODES) || !device?.install.includes(outputMode))) return null;
+  if (outputMode !== 'standard' && (!isOneOf(outputMode, DEVICE_OUTPUT_MODES) || !device?.install.includes(outputMode))) return null;
   if (scope !== 'all' && scope !== 'one') return null;
   if (!Array.isArray(rawImages) || rawImages.length > LIMITS.maxFiles
     || !inRange(selectedIndex, 0, rawImages.length - 1) || !Number.isInteger(selectedIndex)) return null;

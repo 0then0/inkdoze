@@ -6,9 +6,18 @@ const VERIFIED = '2026-11-10';
 export const CROSSPOINT_OVERLAY_METHOD = 'crosspoint-overlay';
 export const CROSSPOINT_SLEEP_METHOD = 'crosspoint-sleep';
 
+export const NICKEL_SCREENSAVER_METHOD = 'nickel-screensaver';
+export const NICKEL_SCREENSAVER_DIR = '.adds/screensaver/';
+
+export type OverlayMode = typeof CROSSPOINT_OVERLAY_METHOD | typeof NICKEL_SCREENSAVER_METHOD;
+
+export function isOverlayMode(mode: unknown): mode is OverlayMode {
+  return mode === CROSSPOINT_OVERLAY_METHOD || mode === NICKEL_SCREENSAVER_METHOD;
+}
+
 export type InstallMethodId =
   | 'crosspoint'
-  | typeof CROSSPOINT_OVERLAY_METHOD
+  | OverlayMode
   | typeof CROSSPOINT_SLEEP_METHOD
   | 'xteink-stock-official'
   | 'xteink-stock-community'
@@ -240,6 +249,24 @@ export const INSTALL_METHODS: Record<InstallMethodId, InstallMethod> = {
     limitations: [{ key: 'limit.koboFolder.untested' }],
     sources: [SRC.koboScreensaverFolder],
     verified: VERIFIED,
+  },
+  [NICKEL_SCREENSAVER_METHOD]: {
+    id: NICKEL_SCREENSAVER_METHOD,
+    status: 'third-party',
+    software: 'Nickel Screensaver v1.3.1',
+    communityDocumented: false,
+    formats: ['png'],
+    recommendedFormat: 'png',
+    steps: [
+      { key: 'nickel.required' },
+      { key: 'install.koboFolder.enable', params: { menu: 'Settings › Energy saving and privacy', option: 'Show book covers full screen' } },
+      { key: 'install.nickel.copy', params: { dir: NICKEL_SCREENSAVER_DIR, stock: '.kobo/screensaver/' } },
+      { key: 'install.nickel.page', params: { ini: `${NICKEL_SCREENSAVER_DIR}_settings.ini`, color: '[Book] ColorOverlayAlpha=0', glitch: '[Glitch] Enabled=false' } },
+      { key: 'install.nickel.sleep' },
+    ],
+    limitations: [{ key: 'limit.nickel.random', params: { dir: NICKEL_SCREENSAVER_DIR } }],
+    sources: [SRC.nickelGuide, SRC.nickelRenderer],
+    verified: '2026-12-26',
   },
   'koreader-kobo': {
     id: 'koreader-kobo',

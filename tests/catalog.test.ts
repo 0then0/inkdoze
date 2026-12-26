@@ -4,7 +4,7 @@ import type { Device, InstallMethod } from '../src/catalog/types.ts';
 import { validateCatalog } from '../src/catalog/validate.ts';
 import { isMessageKey } from '../src/i18n/index.ts';
 
-const TODAY = '2026-12-01';
+const TODAY = '2026-12-26';
 const validate = (devices: readonly Device[], methods: Record<string, InstallMethod> = INSTALL_METHODS) =>
   validateCatalog(devices, methods, isMessageKey, TODAY);
 
@@ -76,6 +76,12 @@ describe('catalog data', () => {
       fileName: 'sleep-overlay',
     });
     expect(INSTALL_METHODS.crosspoint.recommendedFormat).toBe('bmp24');
+  });
+
+  it('adds Nickel Screensaver only to Clara BW and keeps the existing Kobo methods', () => {
+    const devices = DEVICES.filter((d) => d.install.includes('nickel-screensaver'));
+    expect(devices.map((d) => d.id)).toEqual(['kobo-clara-bw']);
+    expect(devices[0]!.install).toEqual(['kobo-cover', 'kobo-screensaver-folder', 'koreader-kobo', 'nickel-screensaver']);
   });
 
   it('never offers PXC for released firmware', () => {

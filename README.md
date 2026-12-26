@@ -19,7 +19,7 @@ InkDoze turns images into sleep screens for e-readers. It sizes and adjusts each
 2. Choose your e-reader by model or resolution, or select **Custom size**.
 3. Download an image or a ZIP of the batch. See **How to install** for the selected model's instructions.
 
-You can adjust an entire batch or a single image, save and transfer processing profiles, and prepare InkDoze to reopen offline. InkDoze also offers Kindle cover EPUBs and model-specific CrossPoint sleep exports. [User guide](docs/user-guide.md)
+You can adjust an entire batch or a single image, save and transfer processing profiles, and prepare InkDoze to reopen offline. InkDoze also offers Kindle cover EPUBs, model-specific CrossPoint sleep exports and [Nickel Screensaver overlays for Kobo Clara BW](docs/user-guide.md#nickel-screensaver-on-kobo-clara-bw). [User guide](docs/user-guide.md)
 
 ## Documentation
 

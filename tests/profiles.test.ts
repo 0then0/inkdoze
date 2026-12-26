@@ -105,6 +105,7 @@ describe('profile files', () => {
   });
 
   it.each([
+    { ...profile, deviceId: 'kobo-clara-bw', outputMode: 'nickel-screensaver', settings: { fit: 'fit' } },
     { ...profile, deviceId: null, settings: { ...profile.settings, target: 'original' as const } },
     { ...profile, outputMode: CROSSPOINT_OVERLAY_METHOD, settings: { fit: 'fill' as const } },
   ] as const)('preserves the settings for $deviceId in $outputMode mode', async (variant) => {
@@ -126,6 +127,7 @@ describe('profile files', () => {
     [{ deviceId: undefined }, 'model'],
     [{ outputMode: 'unknown-mode' }, 'mode'],
     [{ deviceId: 'boox-palma', outputMode: CROSSPOINT_OVERLAY_METHOD }, 'mode'],
+    [{ deviceId: 'kobo-clara-colour', outputMode: 'nickel-screensaver', settings: { fit: 'fit' } }, 'mode'],
     [{ deviceId: null }, 'settings'],
     [{ settings: { ...profile.settings, customHeight: 1.5 } }, 'settings'],
     [{ settings: { ...profile.settings, brightness: 101 } }, 'settings'],

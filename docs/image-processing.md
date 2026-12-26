@@ -24,6 +24,12 @@ In **CrossPoint full-screen sleep image** mode, InkDoze writes uncompressed 2-bi
 
 In **CrossPoint sleep overlay** mode, InkDoze writes transparent PNG at the reader's native dimensions. The image keeps its alpha channel and bypasses tone and palette adjustment. The firmware skips alpha values below 8 and uses a 4 × 4 ordered pattern for partial transparency. Transparent pixels leave the screen content visible and opaque white pixels cover it. [Overlay instructions](user-guide.md#crosspoint-sleep-overlay) · [CrossPoint PNG renderer](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/lib/Epub/Epub/converters/PngToFramebufferConverter.cpp#L280-L298)
 
+### Nickel Screensaver
+
+The Kobo Clara BW overlay uses the same transparent PNG renderer as CrossPoint. Cropping, rotation, scaling and positioning still apply. Empty margins stay transparent. The renderer skips background fill, tone adjustments, palette conversion and dithering. The sample text sits behind the PNG in the browser.
+
+In Nickel’s `ReadingView`, the [v1.3.1 renderer](https://github.com/redphx/nickel-screensaver/blob/v1.3.1/src/screensaver.cc) uses Qt to draw the screenshot, an optional colour layer and finally the selected PNG into an RGB image in memory. Zero alpha reveals the layer beneath, partial alpha blends the two and full opacity covers the page. A 1072 × 1448 overlay matches the portrait screen without rescaling. [Kobo instructions](user-guide.md#nickel-screensaver-on-kobo-clara-bw)
+
 ### Kindle cover EPUB
 
 The EPUB contains one prepared image, an XHTML page showing it, a navigation document and a package document that marks it with `cover-image`. It uses JPEG when the selected format is JPEG and PNG for other choices. Rendering follows the selected output format's tone and gray levels. Archive paths are fixed and the package also includes the legacy cover metadata described by Amazon. [EPUB writer](../src/formats/epub.ts) · [EPUB 3.3](https://www.w3.org/TR/epub-33/) · [Amazon cover guidance](https://kdp.amazon.com/en_US/help/topic/G6GTK3T3NUHKLEFX)

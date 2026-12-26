@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { deviceMethods, getDevice } from '../catalog/index.ts';
-import { CROSSPOINT_OVERLAY_METHOD, CROSSPOINT_SLEEP_METHOD } from '../catalog/install.ts';
+import { CROSSPOINT_SLEEP_METHOD, isOverlayMode, NICKEL_SCREENSAVER_DIR, NICKEL_SCREENSAVER_METHOD } from '../catalog/install.ts';
 import { EPUB_MIME, createCoverEpub, epubImageFormat } from '../formats/epub.ts';
 import { FORMATS, resolveFormat } from '../formats/registry.ts';
 import { createZip } from '../formats/zip.ts';
 import { I18nContext, LOCALES, createTranslator, matchLocale, type Locale } from '../i18n/index.ts';
 import { LIMITS } from '../io/limits.ts';
-import { overlayZipNames, sanitizeBaseName, sleepZipNames, stripExtension, uniqueNames } from '../io/names.ts';
+import { nickelPngNames, overlayZipNames, sanitizeBaseName, sleepZipNames, stripExtension, uniqueNames } from '../io/names.ts';
 import { AbortedError, TaskQueue, isAbort } from '../io/queue.ts';
 import { isOfflinePage } from '../offline/client.ts';
 import { rotatedSize } from '../pipeline/geometry.ts';
@@ -26,7 +26,7 @@ import { PreviewControls, PreviewStage, type PreviewFrame, type StageFrame } fro
 import { profileMode } from './profiles.ts';
 import { ProfilesPanel } from './ProfilesPanel.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
-import { CROSSPOINT_OUTPUT_MODES, effectiveSettings, initialState, reducer, type AppState, type ImageItem } from './state.ts';
+import { DEVICE_OUTPUT_MODES, effectiveSettings, initialState, reducer, type AppState, type ImageItem } from './state.ts';
 import { ToolDialog } from './ToolDialog.tsx';
 import { saveBlob } from './save.ts';
 
@@ -128,11 +128,11 @@ export function App() {
   const device = state.deviceId ? getDevice(state.deviceId) : undefined;
   const methods = device ? deviceMethods(device) : [];
   const { outputMode } = state;
-  const overlay = outputMode === CROSSPOINT_OVERLAY_METHOD;
+  const overlay = isOverlayMode(outputMode);
   const sleep = outputMode === CROSSPOINT_SLEEP_METHOD;
-  const sdCardExport = outputMode !== 'standard';
-  const method = methods.find((m) => m.id === (sdCardExport ? outputMode : state.methodId)) ?? methods[0];
-  const availableModes = CROSSPOINT_OUTPUT_MODES.filter((id) => device?.install.includes(id));
+  const deviceExport = outputMode !== 'standard';
+  const method = methods.find((m) => m.id === (deviceExport ? outputMode : state.methodId)) ?? methods[0];
+  const availableModes = DEVICE_OUTPUT_MODES.filter((id) => device?.install.includes(id));
   const selected = state.images.find((i) => i.id === state.selectedId);
   const selectedIndex = state.images.findIndex((i) => i.id === state.selectedId);
   const settings = effectiveSettings(state, state.scope === 'one' ? selected : undefined);
@@ -401,7 +401,9 @@ export function App() {
   };
 
   // ---------------------------------------------------------------- export
-  const outputName = (item: ImageItem) => `${sanitizeBaseName(sdCardExport ? (method?.fileName ?? item.name) : item.name)}.${extensionFor(item)}`;
+  const outputName = (item: ImageItem) => outputMode === NICKEL_SCREENSAVER_METHOD
+    ? nickelPngNames([item.name])[0]!
+    : `${sanitizeBaseName(deviceExport ? (method?.fileName ?? item.name) : item.name)}.${extensionFor(item)}`;
 
   const downloadOne = async () => {
     const item = selected;
@@ -471,15 +473,20 @@ export function App() {
     }
   };
 
+  function zipNames(items: ImageItem[]) {
+    if (outputMode === NICKEL_SCREENSAVER_METHOD) {
+      return nickelPngNames(items.map((item) => item.name)).map((name) => NICKEL_SCREENSAVER_DIR + name);
+    }
+    if (sleep) return sleepZipNames(items.map((item) => item.name));
+    if (overlay) return overlayZipNames(items.map((item) => item.file.name));
+    return uniqueNames(items.map(outputName));
+  }
+
   const downloadAll = async () => {
     if (!client || exportAbort.current) return;
     const items = stateRef.current.images.filter((i) => i.status === 'ready');
     if (!items.length) return setMessage(t('download.nothing'));
-    const names = sleep
-      ? sleepZipNames(items.map((item) => item.name))
-      : overlay
-        ? overlayZipNames(items.map((item) => item.file.name))
-        : uniqueNames(items.map(outputName));
+    const names = zipNames(items);
     const zipName = `inkdoze-${device?.id ?? 'custom'}${sleep ? '-sleep' : overlay ? '-overlays' : ''}.zip`;
     const jobs = items.map((item, i) => ({
       id: item.id,
@@ -491,7 +498,7 @@ export function App() {
 
     const ctrl = new AbortController();
     const sources = batchSources.current;
-    if (sdCardExport) for (const { id } of jobs) sources.set(id, false);
+    if (deviceExport) for (const { id } of jobs) sources.set(id, false);
     exportAbort.current = ctrl;
     setMessage(null);
     let done = 0;
@@ -516,7 +523,7 @@ export function App() {
       if (ctrl.signal.aborted) throw new AbortedError();
       const entries = results.filter((r) => r !== null);
       if (!entries.length) {
-        setMessage(sdCardExport ? tp('download.failed', jobs.length) : t('download.nothing'));
+        setMessage(deviceExport ? tp('download.failed', jobs.length) : t('download.nothing'));
         return;
       }
       const zip = createZip(entries);
@@ -610,7 +617,7 @@ export function App() {
             index={selectedIndex}
             total={state.images.length}
             frame={previewMatchesMode ? frame : null}
-            overlay={overlay}
+            overlay={overlay ? outputMode : null}
             simulate={simulate}
             busy={previewBusy}
             error={previewError ?? (selected?.error ? t(selected.error.key, selected.error.params) : null)}
@@ -648,7 +655,7 @@ export function App() {
             epub={method?.coverEpub === true}
             outputMode={outputMode}
             availableModes={availableModes}
-            waitingForPreview={sdCardExport && frame?.key !== previewKey}
+            waitingForPreview={deviceExport && frame?.key !== previewKey}
             onMode={(mode) => dispatch({ type: 'setOutputMode', mode })}
             onInstall={device ? () => openTool('install') : undefined}
             onOne={downloadOne}
@@ -667,7 +674,7 @@ export function App() {
       {device && (
         <ToolDialog title={t(TOOL_LABELS.install)} open={dialog === 'install'} onClose={closeTool}>
           <InstallGuide device={device} method={method} onMethod={(id) => dispatch({ type: 'selectMethod', id })}
-            onUseName={selected && !sdCardExport ? (name) => dispatch({ type: 'updateImage', id: selected.id, patch: { name } }) : undefined} />
+            onUseName={selected && !deviceExport ? (name) => dispatch({ type: 'updateImage', id: selected.id, patch: { name } }) : undefined} />
         </ToolDialog>
       )}
       {hasOffline && (

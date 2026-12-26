@@ -25,7 +25,7 @@ InkDoze opens with an empty image list. Save again whenever you want the draft t
 
 Open **Menu › Processing profiles**, select **Save batch settings as a profile** and enter a name. The list shows saved profiles for the selected reader or **Custom size** and the current output mode. Select a profile and choose **Apply profile** to update the batch defaults. The same list lets you rename or delete the selected profile.
 
-Standard profiles store output size, framing, background, colour, tone, gray levels, dithering, format and JPEG quality. The CrossPoint full-screen mode shares standard profiles for the selected reader and applies their framing, background, tone and dithering. Saving a profile in that mode records the screen-sized 2-bit BMP settings. CrossPoint sleep overlay profiles store the framing choice. Individual image settings take priority when rendering previews and downloads.
+Standard profiles store output size, framing, background, colour, tone, gray levels, dithering, format and JPEG quality. The CrossPoint full-screen mode shares standard profiles for the selected reader and applies their framing, background, tone and dithering. Saving a profile in that mode records the screen-sized 2-bit BMP settings. CrossPoint sleep overlay and Nickel Screensaver profiles each store only the framing choice for their own mode. Individual image settings take priority when rendering previews and downloads.
 
 ### Transfer a profile
 
@@ -71,6 +71,18 @@ The batch ZIP uses portable ASCII file names and resolves conflicts without rega
 3. On CrossPoint 2.0.0, open **Settings › Display › Sleep Screen**. Select **Transparent** to show the overlay over the current screen or **Cover + Transparent** to use the last book cover.
 
 CrossPoint picks a random image from the folder on each sleep. If you use the folder, move any root-level `sleep-overlay.bmp` and `sleep-overlay.png` elsewhere. The root BMP takes priority, followed by the root PNG, then the folder. [CrossPoint 2.0.0 overlay guide](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/USER_GUIDE.md#transparent-overlay-images)
+
+## Nickel Screensaver on Kobo Clara BW
+
+This mode requires [Nickel Screensaver v1.3.1](https://github.com/redphx/nickel-screensaver/blob/v1.3.1/README.md) already installed on Kobo firmware 4.21.15015 or later. InkDoze exports images only. You manage the add-on and reader settings yourself.
+
+1. Enable **Settings › Energy saving and privacy › Show book covers full screen**. Keep the stock folder `.kobo/screensaver/` in place. The add-on manages its contents and can move existing pictures to `.adds/screensaver/`. Keep a separate backup of any originals.
+2. Select **Kobo Clara BW** and **Nickel Screensaver** in InkDoze. Load a transparent PNG with a frame or caption. Adjust the crop and placement over the sample page. Only the 1072 × 1448 overlay is saved.
+3. Copy a single **Download overlay** PNG to `.adds/screensaver/`. For multiple images, choose **Download overlay ZIP** and extract it directly to the root of the Kobo. Merge the folders so the files land in `.adds/screensaver/` without an extra enclosing folder.
+4. For an unobscured page, check the defaults in `.adds/screensaver/_settings.ini`. Under `[Book]`, `ColorOverlayAlpha=0` disables the colour layer. Under `[Glitch]`, `Enabled=false` leaves the screenshot undistorted.
+5. Safely eject the Kobo. Open a book in Nickel and put the reader to sleep while the page is visible. The add-on captures that page only in the reading view. Other screens use a wallpaper or book cover.
+
+The add-on picks a random image directly from `.adds/screensaver/` when reading. Use only transparent images with the lowercase `.png` extension there. A selected `.jpg` replaces the page and an opaque PNG hides it. [How the layers work](image-processing.md#nickel-screensaver)
 
 ## Browser support and privacy
 
