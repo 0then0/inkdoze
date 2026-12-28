@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { deviceMethods, getDevice } from '../catalog/index.ts';
 import { CROSSPOINT_SLEEP_METHOD, isOverlayMode, NICKEL_SCREENSAVER_DIR, NICKEL_SCREENSAVER_METHOD } from '../catalog/install.ts';
 import { EPUB_MIME, createCoverEpub, epubImageFormat } from '../formats/epub.ts';
@@ -14,6 +14,7 @@ import { buildJob } from '../pipeline/job.ts';
 import { DEFAULT_ADJUST, type Adjustments, type NormRect, type RenderJob } from '../pipeline/types.ts';
 import { RenderClient, WorkerError } from '../worker/client.ts';
 import { AppHeader, TOOL_LABELS, type AppTool } from './AppHeader.tsx';
+import { BatchPreview } from './BatchPreview.tsx';
 import { CropDialog } from './CropDialog.tsx';
 import { DevicePanel } from './DevicePanel.tsx';
 import { DownloadPanel, type Progress } from './DownloadPanel.tsx';
@@ -100,6 +101,7 @@ export function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [dialog, setDialog] = useState<Exclude<AppTool, 'manual'> | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
+  const [review, setReview] = useState<'grid' | 'editing' | null>(null);
   const [simulate, setSimulate] = useState(false);
   const tr = useMemo(() => createTranslator(locale), [locale]);
   const { t, tp } = tr;
@@ -127,7 +129,7 @@ export function App() {
 
   const device = state.deviceId ? getDevice(state.deviceId) : undefined;
   const methods = device ? deviceMethods(device) : [];
-  const { outputMode } = state;
+  const { outputMode, batch } = state;
   const overlay = isOverlayMode(outputMode);
   const sleep = outputMode === CROSSPOINT_SLEEP_METHOD;
   const deviceExport = outputMode !== 'standard';
@@ -137,6 +139,16 @@ export function App() {
   const selectedIndex = state.images.findIndex((i) => i.id === state.selectedId);
   const settings = effectiveSettings(state, state.scope === 'one' ? selected : undefined);
   const readyCount = state.images.filter((i) => i.status === 'ready').length;
+  const canReview = sleep && !!device && state.images.length > 1;
+  const gridOpen = canReview && review === 'grid';
+
+  useLayoutEffect(() => {
+    if (!canReview) setReview(null);
+    else if (review === 'editing') {
+      document.getElementById('preview-title')?.focus({ preventScroll: true });
+      document.getElementById('preview')?.scrollIntoView({ block: 'start' });
+    }
+  }, [canReview, review]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -161,11 +173,11 @@ export function App() {
 
   const jobFor = useCallback(
     (item: ImageItem): RenderJob | null => {
-      const s = effectiveSettings(stateRef.current, item);
+      const s = effectiveSettings({ batch, outputMode }, item);
       const r = buildJob({ width: item.width, height: item.height }, s, item.adjust, device, formatFor(item), overlay);
       return r.ok ? r.job : null;
     },
-    [device, formatFor, overlay],
+    [batch, outputMode, device, formatFor, overlay],
   );
 
   // ---------------------------------------------------------------- files
@@ -259,6 +271,7 @@ export function App() {
     }
 
     exportAbort.current?.abort();
+    setReview(null);
     for (const item of stateRef.current.images) discardImage(item);
     setFrame(null);
     setNotice(null);
@@ -604,7 +617,7 @@ export function App() {
       </a>
       <AppHeader locale={locale} hasOffline={hasOffline} hasInstallGuide={!!device} onLocale={setLocale} onTool={openTool} />
 
-      <main class="layout">
+      <main class={review ? 'layout reviewing' : 'layout'}>
         <div class="col col-device">
           <DevicePanel state={state} device={device} dispatch={dispatch} onCustom={() => {
             dispatch({ type: 'selectDevice', id: null });
@@ -612,7 +625,19 @@ export function App() {
           }} />
         </div>
         <div class="col col-work">
-          <PreviewStage
+          {canReview && device && (
+            <BatchPreview images={state.images} size={device.resolution} client={client} jobFor={jobFor}
+              review={review} onClose={() => {
+                setReview(null);
+                document.getElementById('preview-batch')?.focus();
+              }} onEdit={(id) => {
+                dispatch({ type: 'select', id });
+                dispatch({ type: 'setScope', scope: 'one' });
+                setManualOpen(true);
+                setReview('editing');
+              }} />
+          )}
+          {!gridOpen && <PreviewStage
             item={selected}
             index={selectedIndex}
             total={state.images.length}
@@ -625,7 +650,8 @@ export function App() {
             onResetAdjust={() => selected && dispatch({ type: 'resetAdjust', id: selected.id })}
             onCrop={openCrop}
             onStep={step}
-          />
+            onBack={review === 'editing' ? () => setReview('grid') : undefined}
+          />}
           <FilesPanel
             images={state.images}
             selectedId={state.selectedId}
@@ -661,6 +687,8 @@ export function App() {
             onOne={downloadOne}
             onEpub={downloadEpub}
             onAll={downloadAll}
+            reviewOpen={gridOpen}
+            onReview={canReview ? () => setReview(gridOpen ? null : 'grid') : undefined}
             onCancel={cancelExport}
           />
         </div>

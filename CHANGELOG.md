@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Review CrossPoint full-screen sleep images and their ZIP file names in a grid. Open a screen to edit it individually and return to the same card.
+
 ## [0.11.0] - 2026-12-26
 
 ### Changed

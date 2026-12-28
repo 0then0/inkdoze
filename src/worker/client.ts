@@ -51,7 +51,9 @@ export class RenderClient {
       signal?.addEventListener(
         'abort',
         () => {
-          if (this.pending.delete(reqId)) reject(new AbortedError());
+          if (!this.pending.delete(reqId)) return;
+          if (msg.type === 'thumbnail') this.worker.postMessage({ type: 'cancelThumbnail', reqId } satisfies WorkerRequest);
+          reject(new AbortedError());
         },
         { once: true },
       );
@@ -69,6 +71,12 @@ export class RenderClient {
     const r = await this.request({ type: 'preview', imageId, job }, signal);
     if (r.type !== 'preview') throw new WorkerError('render');
     return r;
+  }
+
+  async thumbnail(imageId: string, job: RenderJob, signal: AbortSignal) {
+    const r = await this.request({ type: 'thumbnail', imageId, job }, signal);
+    if (r.type !== 'thumbnail') throw new WorkerError('render');
+    return r.blob;
   }
 
   async export(imageId: string, job: RenderJob, format: OutputFormat, jpegQuality: number, signal?: AbortSignal) {

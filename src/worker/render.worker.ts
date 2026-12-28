@@ -18,6 +18,7 @@ const loading = new Set<string>();
 const releasedWhileLoading = new Set<string>();
 // Previews and crops bypass the UI queue. Bound actual decodes even after a caller aborts.
 const decodes = new TaskQueue(LIMITS.concurrency);
+const thumbnails = new Map<number, AbortController>();
 const cache = new Map<string, { bitmap: ImageBitmap; overlay: boolean }>();
 let cachedBytes = 0;
 
@@ -50,11 +51,11 @@ function retain(id: string, bitmap: ImageBitmap, overlay: boolean) {
   return true;
 }
 
-type RenderRequest = Extract<WorkerRequest, { type: 'preview' | 'export' }>;
+type RenderRequest = Extract<WorkerRequest, { type: 'preview' | 'export' | 'thumbnail' }>;
 
-async function render(req: RenderRequest, image: Loaded) {
+async function render(req: RenderRequest, image: Loaded, signal?: AbortSignal) {
   const id = req.imageId;
-  const released = () => images.get(id) !== image;
+  const released = () => signal?.aborted || images.get(id) !== image;
   if (released()) throw new LoadFailure('missing');
   const overlay = !!req.job.preserveAlpha;
   const hit = cache.get(id);
@@ -82,14 +83,13 @@ async function render(req: RenderRequest, image: Loaded) {
   }
 }
 
-async function thumbnail(bitmap: ImageBitmap): Promise<Blob> {
-  const scale = Math.min(1, 160 / Math.max(bitmap.width, bitmap.height));
+async function thumbnail(bitmap: ImageBitmap | OffscreenCanvas, scale: number, quality: ImageSmoothingQuality): Promise<Blob> {
   const w = Math.max(1, Math.round(bitmap.width * scale));
   const h = Math.max(1, Math.round(bitmap.height * scale));
   const c = new OffscreenCanvas(w, h);
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('2D canvas is not available');
-  ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingQuality = quality;
   ctx.drawImage(bitmap, 0, 0, w, h);
   return c.convertToBlob({ type: 'image/png' });
 }
@@ -136,7 +136,7 @@ async function load(req: Extract<WorkerRequest, { type: 'load' }>) {
     const { width, height } = bitmap;
     let thumb: Blob;
     try {
-      thumb = await thumbnail(bitmap);
+      thumb = await thumbnail(bitmap, Math.min(1, 160 / Math.max(width, height)), 'high');
     } finally {
       bitmap.close();
     }
@@ -153,6 +153,10 @@ async function load(req: Extract<WorkerRequest, { type: 'load' }>) {
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const req = event.data;
   try {
+    if (req.type === 'cancelThumbnail') {
+      thumbnails.get(req.reqId)?.abort();
+      return;
+    }
     if (req.type === 'load') {
       loading.add(req.imageId);
       return await decodes.run(() => load(req));
@@ -166,6 +170,19 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     }
     const img = images.get(req.imageId);
     if (!img) return post({ type: 'error', reqId: req.reqId, code: 'missing' });
+    if (req.type === 'thumbnail') {
+      const ctrl = new AbortController();
+      thumbnails.set(req.reqId, ctrl);
+      try {
+        const rendered = await decodes.run((signal) => render(req, img, signal), ctrl.signal);
+        // At half size, bilinear filtering averages each 2×2 block of final BMP palette values.
+        const blob = await thumbnail(rendered.canvas, 0.5, 'low');
+        if (!ctrl.signal.aborted) post({ type: 'thumbnail', reqId: req.reqId, blob });
+      } finally {
+        thumbnails.delete(req.reqId);
+      }
+      return;
+    }
     const rendered = await decodes.run(() => render(req, img));
     if (req.type === 'preview') {
       const bitmap = rendered.canvas.transferToImageBitmap();

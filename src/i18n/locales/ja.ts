@@ -391,5 +391,9 @@ export const ja: Messages = {
 
   'sleep.modeHint': 'CrossPoint 2.0.0 向けに、画面サイズの 4 階調の 2 ビット BMP を書き出します。',
   'sleep.download': 'sleep.bmp をダウンロード',
+  'sleep.review': '一括プレビュー',
+  'sleep.batchTitle': '一括プレビュー',
+  'sleep.batchHint': '個別に編集する画像を選択してください。',
+  'sleep.back': '一覧に戻る',
   'sleep.downloadZip': 'スリープ画像の ZIP をダウンロード',
 };

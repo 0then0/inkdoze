@@ -396,5 +396,9 @@ export const ru: Messages = {
 
   'sleep.modeHint': 'Экспортирует 2-битный BMP с четырьмя оттенками серого в размере экрана для CrossPoint 2.0.0.',
   'sleep.download': 'Скачать sleep.bmp',
+  'sleep.review': 'Просмотреть партию',
+  'sleep.batchTitle': 'Предпросмотр партии',
+  'sleep.batchHint': 'Выберите заставку, чтобы отредактировать её отдельно.',
+  'sleep.back': 'Вернуться к партии',
   'sleep.downloadZip': 'Скачать ZIP с заставками',
 };

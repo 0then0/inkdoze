@@ -391,5 +391,9 @@ export const de: Messages = {
 
   'sleep.modeHint': 'Exportiert ein 2-Bit-BMP mit vier Graustufen in Bildschirmauflösung für CrossPoint 2.0.0.',
   'sleep.download': 'sleep.bmp herunterladen',
+  'sleep.review': 'Stapel prüfen',
+  'sleep.batchTitle': 'Stapelvorschau',
+  'sleep.batchHint': 'Wähle ein Bild aus, um es einzeln zu bearbeiten.',
+  'sleep.back': 'Zurück zum Stapel',
   'sleep.downloadZip': 'Ruhebilder als ZIP laden',
 };

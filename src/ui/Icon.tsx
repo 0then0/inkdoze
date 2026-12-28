@@ -1,4 +1,5 @@
 const PATHS = {
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   plus: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
   rotateLeft: 'M4 9V4m0 5h5M4.6 9A8 8 0 1 1 4 13',

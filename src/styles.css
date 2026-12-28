@@ -365,7 +365,7 @@ select {
 @media (max-width: 760px) and (min-height: 640px) {
   /* Keep device controls clear during a tap and while focus moves. A checked
      reader can leave the download actions pinned after a pointer selection. */
-  .layout:not(:has(
+  .layout:not(.reviewing):not(:has(
     :focus-visible:not(.download-panel *),
     .device-panel:active,
     .device-panel :focus:not(.device-option input:checked)
@@ -1052,6 +1052,61 @@ input[type='color'] {
 }
 
 /* ------------------------------------------------------------------ stage */
+.batch-preview {
+  width: 100%;
+}
+
+.batch-preview[hidden] {
+  display: none;
+}
+
+.batch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(126px, 50% - 5px), 1fr));
+  gap: 10px;
+  max-height: min(72dvh, 900px);
+  align-items: start;
+  overflow: auto;
+  padding: 5px;
+  scroll-padding: 5px;
+}
+
+.batch-card {
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 6px;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.batch-card:hover:not(:disabled),
+.batch-card:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.batch-screen {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  place-items: center;
+  width: 100%;
+  background: var(--stage);
+  border-radius: 2px;
+}
+
+.batch-screen img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+
+.batch-name {
+  line-height: 1.35;
+}
+
 .canvas-wrap {
   position: relative;
   display: grid;
@@ -1403,6 +1458,7 @@ input[type='color'] {
     grid-template-columns: 1fr 1fr;
   }
 
+  #preview-batch,
   .download-buttons > .button:only-child {
     grid-column: 1 / -1;
   }

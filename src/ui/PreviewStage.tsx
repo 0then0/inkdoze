@@ -27,6 +27,7 @@ interface Props {
   onResetAdjust: () => void;
   onCrop: () => void;
   onStep: (delta: number) => void;
+  onBack?: () => void;
 }
 
 type PreviewControlsProps = Pick<Props, 'item' | 'simulate' | 'onAdjust'> & {
@@ -86,7 +87,7 @@ function SamplePage() {
   );
 }
 
-export function PreviewStage({ item, index, total, frame, overlay, simulate, busy, error, onAdjust, onResetAdjust, onCrop, onStep }: Props) {
+export function PreviewStage({ item, index, total, frame, overlay, simulate, busy, error, onAdjust, onResetAdjust, onCrop, onStep, onBack }: Props) {
   const { t } = useI18n();
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -106,7 +107,10 @@ export function PreviewStage({ item, index, total, frame, overlay, simulate, bus
   return (
     <section class="panel stage" aria-labelledby="preview-title" id="preview">
       <div class="panel-head">
-        <h2 id="preview-title">{t('preview.title')}</h2>
+        <h2 id="preview-title" tabIndex={-1}>{t('preview.title')}</h2>
+        {onBack && <button type="button" class="button small" onClick={onBack}>
+          <Icon name="left" />{t('sleep.back')}
+        </button>}
         {frame && (
           <span class="muted small" data-testid="preview-size">
             {t('preview.size', { w: String(frame.width), h: String(frame.height) })}

@@ -21,7 +21,7 @@ export default defineConfig({
     // HEIC decoding, premultiplied alpha and service workers differ by engine.
     { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /(?:heic|overlay|offline)\.spec\.ts/ },
     { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /(?:heic|overlay|offline)\.spec\.ts/ },
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.ts/ },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /(?:mobile|batch-preview)\.spec\.ts/ },
   ],
   webServer: {
     command: `npm run build && npm run preview -- --host 127.0.0.1 --base ${BASE_PATH}`,

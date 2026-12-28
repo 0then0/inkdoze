@@ -394,6 +394,10 @@ export const en = {
 
   'sleep.modeHint': 'Exports a screen-sized 2-bit BMP with four shades of gray for CrossPoint 2.0.0.',
   'sleep.download': 'Download sleep.bmp',
+  'sleep.review': 'Review batch',
+  'sleep.batchTitle': 'Batch preview',
+  'sleep.batchHint': 'Select a screen to edit that image.',
+  'sleep.back': 'Back to batch',
   'sleep.downloadZip': 'Download sleep ZIP',
 } as const;
 

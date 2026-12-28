@@ -391,5 +391,9 @@ export const ptBR: Messages = {
 
   'sleep.modeHint': 'Exporta um BMP de 2 bits com quatro tons de cinza na resolução da tela para o CrossPoint 2.0.0.',
   'sleep.download': 'Baixar sleep.bmp',
+  'sleep.review': 'Revisar lote',
+  'sleep.batchTitle': 'Prévia do lote',
+  'sleep.batchHint': 'Selecione uma imagem para editá-la separadamente.',
+  'sleep.back': 'Voltar ao lote',
   'sleep.downloadZip': 'Baixar ZIP de descanso',
 };

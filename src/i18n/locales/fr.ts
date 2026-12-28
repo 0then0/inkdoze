@@ -391,5 +391,9 @@ export const fr: Messages = {
 
   'sleep.modeHint': 'Exporte un BMP 2 bits à quatre niveaux de gris aux dimensions de l’écran pour CrossPoint 2.0.0.',
   'sleep.download': 'Télécharger sleep.bmp',
+  'sleep.review': 'Vérifier le lot',
+  'sleep.batchTitle': 'Aperçu du lot',
+  'sleep.batchHint': 'Sélectionnez une image pour la modifier individuellement.',
+  'sleep.back': 'Retour au lot',
   'sleep.downloadZip': 'Télécharger le ZIP de veille',
 };

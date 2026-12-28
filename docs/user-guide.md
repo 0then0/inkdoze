@@ -59,8 +59,10 @@ The sleep screen follows the most recently opened book. Display Cover availabili
 ## CrossPoint full-screen sleep image
 
 1. Select your Xteink model (**X3**, **X4**, **X4 Pro** or **X4 Classic (X4C)**) and choose **CrossPoint full-screen sleep image**. Check the preview and adjust the framing, tone or dithering as needed.
-2. Choose **Download sleep.bmp** and copy the file to the root of the SD card. For a batch, choose **Download sleep ZIP** and extract it to the root so the BMPs are directly inside `.sleep/`.
-3. On CrossPoint 2.0.0, open **Settings › Display › Sleep Screen** and select **Custom**. Set **Sleep Screen Cover Filter** to **None** to display all four shades.
+2. With two or more images, choose **Review batch** to check faces, captions and edges before downloading. Each card shows the ZIP file name and a reduced view of the four-shade screen after dithering. Visible screens load first. If one fails, its card shows an error and the others keep loading.
+3. Click a card or focus it and press **Enter** or **Space**. The editor opens with **This image only** selected. Adjust the crop or other settings, then choose **Back to batch** to return to the same card. To change batch defaults, select **All images** in **Manual settings**. Only screens affected by the changes need to render again.
+4. Choose **Download sleep.bmp** and copy the file to the root of the SD card. For a batch, choose **Download sleep ZIP** and extract it to the root so the BMPs are directly inside `.sleep/`. You can download without opening the grid or waiting for it to finish.
+5. On CrossPoint 2.0.0, open **Settings › Display › Sleep Screen** and select **Custom**. Set **Sleep Screen Cover Filter** to **None** to display all four shades.
 
 The batch ZIP uses portable ASCII file names and resolves conflicts without regard to case. CrossPoint chooses a random image on each sleep when using the folder. A root-level `sleep.bmp` takes priority over `.sleep/`. Move the root file elsewhere to use the images in the folder. [CrossPoint 2.0.0 custom image guide](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.0.0/USER_GUIDE.md#custom-images)
 

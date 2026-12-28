@@ -26,12 +26,14 @@ interface Props {
   onOne: () => void;
   onEpub: () => void;
   onAll: () => void;
+  reviewOpen: boolean;
+  onReview?: () => void;
   onCancel: () => void;
 }
 
 export function DownloadPanel({
   selected, fileName, summary, readyCount, progress, message, epub, outputMode, availableModes, waitingForPreview,
-  onMode, onInstall, onOne, onEpub, onAll, onCancel,
+  onMode, onInstall, onOne, onEpub, onAll, reviewOpen, onReview, onCancel,
 }: Props) {
   const { t } = useI18n();
   const overlay = isOverlayMode(outputMode);
@@ -90,6 +92,12 @@ export function DownloadPanel({
         </div>
       )}
       <div class="download-buttons">
+        {onReview && (
+          <button type="button" class="button" id="preview-batch" aria-expanded={reviewOpen} onClick={onReview}>
+            <Icon name="grid" />
+            {t('sleep.review')}
+          </button>
+        )}
         <button type="button" class={epub ? 'button' : 'button primary'} disabled={busy || waitingForPreview || selected?.status !== 'ready'} onClick={onOne} data-testid="download-one">
           <Icon name="download" />
           {t(overlay ? 'overlay.download' : sleep ? 'sleep.download' : 'download.one')}
